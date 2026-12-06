@@ -70,10 +70,11 @@
       <div>
         <label>2. Style (Lemo-Opuscar)</label>
         <select id="styleSelect">
-          <option value="ink-wash">Ink Wash (Lavis d'encre japonaise)</option>
           <option value="anime">Anime (Animation japonaise)</option>
+          <option value="cel-anime-80s">80s Cel Anime</option>
+          <option value="ink-wash">Ink Wash (Lavis d'encre)</option>
+          <option value="ukiyoe">Ukiyo-e (Estampe japonaise)</option>
           <option value="hd-2d">HD-2D</option>
-          <option value="ukiyoe">Ukiyo-e</option>
           <option value="blueprint">Blueprint</option>
           <option value="paper-popup">Paper Popup</option>
           <option value="sketchnote">Sketchnote</option>
@@ -107,7 +108,7 @@
 
     <div>
       <label>5. Scénario / Prompt (30 secondes)</label>
-      <textarea id="promptInput" rows="3">Un samouraï solitaire debout sur le toit d'un temple la nuit sous une pleine lune géante, avec des pétales de cerisier roses qui tourbillonnent dans le vent et mes images flottantes autour de lui.</textarea>
+      <textarea id="promptInput" rows="3">Une scène d'action épique de 30 secondes dans le style animation japonaise (Anime) haute qualité, avec éclairages dramatiques, lignes de vitesse et caméra dynamique.</textarea>
     </div>
 
     <button id="generateBtn" onclick="lancerGeneration()">Générer & Enregistrer (30s)</button>
@@ -138,7 +139,6 @@
     apiKeyEl.value = localStorage.getItem("mandalore_or_key") || "";
     apiKeyEl.oninput = () => localStorage.setItem("mandalore_or_key", apiKeyEl.value.trim());
 
-    // Synchroniser les autres styles du dépôt GitHub
     fetch(`https://githubusercontent.com{REPO_OWNER}/${REPO_NAME}/main/README.md`).then(r => r.text()).then(md => {
       const rx = /cards\/([a-z0-9-]+)-poster\.webp/gi;
       const sel = document.getElementById("styleSelect");
@@ -194,3 +194,4 @@
 
     function jouerAnimation(record = false) {
       if (animId) cancelAnimationFrame(animId);
+      const canvas = document.getElementById("stage"), ctx = canvas.getContext("2d");
