@@ -5,11 +5,14 @@
 <style>
 body{margin:0;background:#09090b;color:#f4f4f5;font-family:sans-serif;display:flex;justify-content:center;padding:24px}
 .w{width:100%;max-width:860px;display:flex;flex-direction:column;gap:12px}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 input,select,textarea{width:100%;background:#18181b;border:1px solid #27272a;color:#fff;padding:9px;border-radius:6px;box-sizing:border-box}
 button{background:#fff;color:#000;border:0;padding:11px;border-radius:6px;font-weight:600;cursor:pointer}
-button:disabled{opacity:0.4}
+button:disabled{opacity:0.35;cursor:not-allowed}
+.sec{background:#27272a;color:#fff}
+.bar{display:flex;gap:10px;align-items:center}
 canvas{width:100%;aspect-ratio:16/9;background:#000;border:1px solid #27272a;border-radius:6px}
+@media(max-width:700px){.g{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -29,13 +32,23 @@ canvas{width:100%;aspect-ratio:16/9;background:#000;border:1px solid #27272a;bor
       <option value="watercolor">Watercolor</option>
       <option value="cyberpunk-neon">Cyberpunk Neon</option>
     </select>
+    <select id="md">
+      <option value="qwen/qwen3-coder:free">Qwen3 Coder (Gratuit · Recommandé)</option>
+      <option value="openrouter/free">openrouter/free (Auto Gratuit)</option>
+      <option value="google/gemini-2.5-pro-exp-03-25:free">Gemini 2.5 Pro (Gratuit)</option>
+    </select>
   </div>
   <input type="file" id="imgs" accept="image/*" multiple style="font-size:12px;color:#a1a1aa">
   <textarea id="pr" rows="3">Plongée dans les nuages vers une vallée où volent des grues, puis course rapide d'un samouraï bondissant de toit en toit sous la pluie avec son écharpe rouge flottante, apparition d'un dragon d'encre au-dessus d'un torrent, et zoom arrière final vers un cerisier en fleurs face au soleil levant avec un sceau rouge.</textarea>
-  <button id="go">Générer & Enregistrer (30s)</button>
+  <button id="go">1. Générer l'animation (sans lecture auto)</button>
   <div id="msg" style="font-size:13px;color:#a1a1aa">Chargement des styles...</div>
   <canvas id="cv" width="1280" height="720"></canvas>
-  <a id="dl" style="display:none;color:#10b981;font-weight:bold">Télécharger la vidéo (30s)</a>
+  <div class="bar">
+    <button id="playBtn" class="sec" disabled style="flex:1">2. Lire l'animation (0s - 30s)</button>
+    <button id="recBtn" class="sec" disabled style="flex:1">3. Exporter la vidéo (.webm)</button>
+    <span id="tm" style="font-family:monospace;font-size:13px;color:#a1a1aa">00.0s / 30.0s</span>
+  </div>
+  <a id="dl" style="display:none;color:#10b981;font-weight:bold">Télécharger le fichier vidéo</a>
 </div>
 
 <script>
@@ -44,21 +57,24 @@ const H = "https://";
 const URL_OR = H + "openrouter" + ".ai/api/v1/chat/completions";
 const URL_RAW = H + "raw.githubusercontent" + ".com/lemomo-ai/lemo-opuscar/main/";
 let listImgs = new Array();
+let renderFn = null;
+let animId = null;
 
-fetch(URL_RAW + "README.md").then(r => r.text()).then(md => {
+fetch(URL_RAW + "README.md").then(r => r.text()).then(mdText => {
   const rx = /cards\/([a-z0-9-]+)-poster\.webp/gi;
   const seen = new Set(Array.from(st.options).map(o => o.value));
   let m;
-  while ((m = rx.exec(md)) !== null) {
-    if (!seen.has(m[1])) {
-      seen.add(m[1]);
+  while ((m = rx.exec(mdText)) !== null) {
+    if (!seen.has(m.item ? m.item : m[1])) {
+      const slug = m[1];
+      seen.add(slug);
       const opt = document.createElement("option");
-      opt.value = m[1];
-      opt.textContent = m[1].replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      opt.value = slug;
+      opt.textContent = slug.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
       st.appendChild(opt);
     }
   }
-  msg.textContent = "Prêt (" + seen.size + " styles chargés).";
+  msg.textContent = "Prêt (" + seen.size + " styles disponibles).";
 }).catch(() => { msg.textContent = "Prêt."; });
 
 imgs.onchange = async (e) => {
@@ -69,36 +85,93 @@ imgs.onchange = async (e) => {
   msg.textContent = listImgs.length + " image(s) prête(s).";
 };
 
+function drawFrame(t) {
+  const ctx = cv.getContext("2d");
+  const sc = ctx.scale.bind(ctx);
+  ctx.scale = (x, y) => sc(x, y === undefined ? x : y);
+  ctx.save();
+  try {
+    if (renderFn) renderFn(ctx, t, listImgs);
+  } catch (e) {
+    ctx.fillStyle = "#111"; ctx.fillRect(0, 0, 1280, 720);
+    ctx.fillStyle = "#f87171"; ctx.font = "18px sans-serif";
+    ctx.fillText("Erreur dessin : " + e.message, 30, 60);
+  }
+  ctx.restore();
+  tm.textContent = t.toFixed(1).padStart(4, "0") + "s / 30.0s";
+}
+
+function startPlayback(record) {
+  if (!renderFn) return;
+  if (animId) cancelAnimationFrame(animId);
+  let rec = null;
+  const ch = new Array();
+  if (record) {
+    dl.style.display = "none";
+    rec = new MediaRecorder(cv.captureStream(30));
+    rec.ondataavailable = e => { if (e.data.size) ch.push(e.data); };
+    rec.onstop = () => {
+      dl.href = URL.createObjectURL(new Blob(ch, { type: "video/webm" }));
+      dl.download = "mandalore-" + st.value + "-30s.webm";
+      dl.style.display = "block";
+      msg.textContent = "Vidéo prête au téléchargement !";
+      playBtn.disabled = false;
+      recBtn.disabled = false;
+    };
+    rec.start();
+    msg.textContent = "Enregistrement en cours (reste sur cet onglet 30s)...";
+    playBtn.disabled = true;
+    recBtn.disabled = true;
+  } else {
+    msg.textContent = "Lecture en cours...";
+  }
+  const t0 = performance.now();
+  function loop(now) {
+    const t = Math.min((now - t0) / 1000, 30);
+    drawFrame(t);
+    if (t < 30) {
+      animId = requestAnimationFrame(loop);
+    } else {
+      if (rec && rec.state !== "inactive") rec.stop();
+      else msg.textContent = "Lecture terminée. Clique sur Lire pour revoir.";
+    }
+  }
+  animId = requestAnimationFrame(loop);
+}
+
+playBtn.onclick = () => startPlayback(false);
+recBtn.onclick = () => startPlayback(true);
+
 go.onclick = async () => {
   if (!k.value.trim() || !pr.value.trim()) return alert("Clé OpenRouter et prompt requis !");
-  go.disabled = true; dl.style.display = "none"; msg.textContent = "Lecture des règles Lemo-Opuscar (DIRECTOR, TECHNIQUE, STYLE)...";
+  if (animId) cancelAnimationFrame(animId);
+  go.disabled = true; playBtn.disabled = true; recBtn.disabled = true; dl.style.display = "none";
+  msg.textContent = "Lecture des règles Lemo-Opuscar...";
   try {
     let styleDoc = "", directorDoc = "", techDoc = "";
     await Promise.all([
       fetch(URL_RAW + "styles/" + st.value + "/STYLE.md").then(r => r.ok ? r.text() : "").then(t => styleDoc = t).catch(() => {}),
-      fetch(URL_RAW + "DIRECTOR.md").then(r => r.ok ? r.text() : "").then(t => directorDoc = t.slice(0, 2500)).catch(() => {}),
-      fetch(URL_RAW + "TECHNIQUE.md").then(r => r.ok ? r.text() : "").then(t => techDoc = t.slice(0, 2500)).catch(() => {})
+      fetch(URL_RAW + "DIRECTOR.md").then(r => r.ok ? r.text() : "").then(t => directorDoc = t.slice(0, 2200)).catch(() => {}),
+      fetch(URL_RAW + "TECHNIQUE.md").then(r => r.ok ? r.text() : "").then(t => techDoc = t.slice(0, 2200)).catch(() => {})
     ]);
 
-    msg.textContent = "Réalisation du film de 30s en cours...";
-    const sys = "Tu es le réalisateur codeur du dépôt GitHub lemomo-ai/lemo-opuscar.\n" +
-      "MISSION : Écris UNIQUEMENT le corps d'une fonction JavaScript appelée à chaque frame (30 fps) pour rendre un court-métrage animé de 30 secondes sur un canvas HTML5 1280x720.\n" +
-      "PARAMÈTRES REÇUS : ctx (CanvasRenderingContext2D 1280x720), t (temps exact en secondes de 0.0 à 30.0), images (tableau de " + listImgs.length + " HTMLImageElement).\n" +
-      "RÈGLES IMPÉRATIVES D'ANIMATION :\n" +
-      "1. JAMAIS D'IMAGE FIXE : Chaque élément (caméra, zoom, travelling, parallaxe, personnages, nuages, particules, lumières) DOIT être animé en continu en fonction de 't' (utilise Math.sin, Math.cos, interpolations fluides / easing, découpage en 4 actes : 0-7s, 7-15s, 15-23s, 23-30s).\n" +
-      "2. QUALITÉ VISUELLE : Superpose plusieurs plans (arrière-plan texturé, plans intermédiaires en parallaxe, sujet articulé détaillé, premier plan, effets atmosphériques et grain).\n" +
-      "3. Si images.length > 0, intègre et anime toutes les images avec ctx.drawImage().\n" +
-      "4. SYNTAXE : Écris uniquement les instructions JS internes (pas de 'function', pas de backticks ```, ne redéclare JAMAIS 'ctx' ni 'canvas').\n\n" +
-      "=== GUIDE DE RÉALISATION (DIRECTOR.md) ===\n" + directorDoc + "\n\n" +
-      "=== GUIDE TECHNIQUE (TECHNIQUE.md) ===\n" + techDoc + "\n\n" +
-      "=== STYLE OBLIGATOIRE (" + st.value + "/STYLE.md) ===\n" + styleDoc.slice(0, 4500);
+    msg.textContent = "Création du code d'animation (patiente)...";
+    const sys = "Tu es un directeur artistique et développeur créatif expert en HTML5 Canvas 2D (dépôt lemomo-ai/lemo-opuscar).\n" +
+      "Écris UNIQUEMENT le corps JS d'une fonction de rendu appelée à 30 fps pour un film de 30s (1280x720).\n" +
+      "PARAMÈTRES : ctx (1280x720), t (secondes 0.0 à 30.0), images (tableau de " + listImgs.length + " HTMLImageElement).\n" +
+      "QUALITÉ GRAPHIQUE OBLIGATOIRE :\n" +
+      "- INTERDICTION D'UTILISER DES BONSHOMMES BÂTONS (STICKMEN) OU DES FORMES GÉOMÉTRIQUES SIMPLES.\n" +
+      "- Dessine des silhouettes riches avec courbes de Bézier (bezierCurveTo, quadraticCurveTo), dégradés linéaires/radiaux, ombres portées, textures de papier/grain, lavis transparents (globalAlpha), couches de parallaxe avant/arrière-plan et mouvements de caméra (ctx.translate, ctx.scale en fonction de t).\n" +
+      "- Découpe les 30s en 4 actes fluides (0-7s, 7-15s, 15-23s, 23-30s) où tout bouge continuellement avec 't'.\n" +
+      "- Écris uniquement les instructions JS internes (sans 'function', sans backticks, ne redéclare pas 'ctx' ni 'canvas').\n\n" +
+      "=== DIRECTOR.md ===\n" + directorDoc + "\n=== TECHNIQUE.md ===\n" + techDoc + "\n=== STYLE (" + st.value + ") ===\n" + styleDoc.slice(0, 4500);
 
     const r = await fetch(URL_OR, {
       method: "POST",
       headers: { "Authorization": "Bearer " + k.value.trim(), "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "openrouter/free",
-        temperature: 0.5,
+        model: md.value,
+        temperature: 0.45,
         max_tokens: 16000,
         reasoning: { exclude: true },
         messages: [{ role: "system", content: sys }, { role: "user", content: pr.value }]
@@ -106,8 +179,9 @@ go.onclick = async () => {
     });
     const d = await r.json();
     if (d.error) throw new Error(d.error.message || JSON.stringify(d.error));
-    const rawText = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
-    if (!rawText) throw new Error("Réponse vide, relance une fois.");
+    const choice = d.choices && d.choices[0];
+    const rawText = choice && choice.message && choice.message.content;
+    if (!rawText) throw new Error("Réponse vide du modèle, change de modèle ou relance.");
 
     let code = rawText.replace(/```[a-z]*|```/gi, "").trim();
     const fnMatch = code.match(/function\s*[a-zA-Z0-9_]*\s*\([^)]*\)\s*\{([\s\S]*)\}/);
@@ -116,37 +190,19 @@ go.onclick = async () => {
     code = code.replace(/\b(const|let|var)\s+canvas\b/g, "$1 _cv");
     code = "const canvas = ctx.canvas, width = 1280, height = 720;\n" + code;
 
-    let fn;
     try {
-      fn = new Function("ctx", "t", "images", code);
+      renderFn = new Function("ctx", "t", "images", code);
     } catch (syntaxErr) {
       throw new Error("Code IA incomplet (" + syntaxErr.message + "). Relance le bouton.");
     }
 
-    const ctx = cv.getContext("2d"), sc = ctx.scale.bind(ctx);
-    ctx.scale = (x, y) => sc(x, y === undefined ? x : y);
-
-    const rec = new MediaRecorder(cv.captureStream(30)), ch = new Array();
-    rec.ondataavailable = e => e.data.size && ch.push(e.data);
-    rec.onstop = () => {
-      dl.href = URL.createObjectURL(new Blob(ch, { type: "video/webm" }));
-      dl.download = "mandalore-" + st.value + "-30s.webm";
-      dl.style.display = "block";
-      msg.textContent = "Terminé !";
-      go.disabled = false;
-    };
-    rec.start();
-    const t0 = performance.now();
-    (function loop(now) {
-      const t = Math.min((now - t0) / 1000, 30);
-      msg.textContent = "Enregistrement en cours : " + t.toFixed(1) + "s / 30.0s";
-      ctx.save();
-      try { fn(ctx, t, listImgs); } catch (e) { ctx.fillStyle="#111"; ctx.fillRect(0,0,1280,720); ctx.fillStyle="#f87171"; ctx.fillText(e.message,30,60); }
-      ctx.restore();
-      if (t < 30) requestAnimationFrame(loop); else rec.stop();
-    })(t0);
+    drawFrame(0.5);
+    playBtn.disabled = false;
+    recBtn.disabled = false;
+    msg.textContent = "Animation prête ! Clique sur « 2. Lire l'animation » quand tu es prêt à regarder.";
   } catch (e) {
     msg.textContent = "Erreur : " + e.message;
+  } finally {
     go.disabled = false;
   }
 };
