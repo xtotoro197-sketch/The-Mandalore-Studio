@@ -1,3 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Mandalore Studio</title>
+  <style>
+    :root {
+      --bg: #070708;
+      --surface: #111114;
+      --border: #222226;
+      --text: #f3f4f6;
+      --muted: #8e8e93;
+      --accent: #e5e5e0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 24px; min-height: 100vh; }
+    .container { width: 100%; max-width: 920px; display: flex; flex-direction: column; gap: 14px; }
+    header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    h1 { font-size: 1.25rem; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+    .sub { font-size: 0.78rem; color: var(--muted); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
+    input[type="password"], input[type="text"], select, textarea {
+      width: 100%; background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 9px 12px; border-radius: 8px; font-size: 0.85rem; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: #555; }
+    button {
+      background: var(--accent); color: #070708; border: none; padding: 11px 16px;
+      border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.88rem; transition: opacity 0.15s;
+    }
+    button:hover:not(:disabled) { opacity: 0.9; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 7px 12px; font-size: 0.8rem; }
+    canvas { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; border: 1px solid var(--border); display: block; }
+    .bar { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--muted); }
+    .dl-btn { background: #10b981; color: #052e16; padding: 8px 14px; border-radius: 6px; font-weight: 600; text-decoration: none; display: none; }
+    .saved-box { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .saved-item { display: flex; justify-content: space-between; align-items: center; background: var(--surface); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.8rem; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <div id="lockScreen" style="position:fixed;inset:0;background:#050505;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;">
+    <h2 style="font-weight:500;margin:0;">The Mandalore Studio</h2>
+    <div style="display:flex;gap:8px;">
+      <input type="password" id="lockPass" placeholder="Code d'accès..." onkeydown="if(event.key==='Enter')document.getElementById('unlockBtn').click();" style="width:210px;">
+      <button id="unlockBtn" onclick="if(document.getElementById('lockPass').value==='Mandalore#Studio-2026!'){localStorage.setItem('mandalore_ok','1');document.getElementById('lockScreen').style.display='none';}else{alert('Code incorrect');}">Entrer</button>
+    </div>
+  </div>
+  <script>
+    if (localStorage.getItem('mandalore_ok') === '1') {
+      document.getElementById('lockScreen').style.display = 'none';
+    }
+  </script>
+
+  <div class="container">
+    <header>
+      <div>
+        <h1>The Mandalore Studio</h1>
+        <span class="sub">Studio d'animation 2D et de développement logiciel propulsé par le code et l'IA</span>
+      </div>
+      <button class="btn-ghost" onclick="localStorage.removeItem('mandalore_ok');location.reload();">Verrouiller</button>
+    </header>
+
+    <div class="grid-2">
+      <div>
+        <label>1. Clé OpenRouter (mémorisée sur ton navigateur)</label>
+        <input type="password" id="apiKey" placeholder="sk-or-v1-..." />
+      </div>
+      <div>
+        <label>2. Style (Lemo-Opuscar)</label>
+        <select id="styleSelect">
+          <option value="ink-wash">Ink Wash (Lavis d'encre japonaise)</option>
+          <option value="anime">Anime (Animation japonaise)</option>
+          <option value="cel-anime-80s">80s Cel Anime</option>
+          <option value="ukiyoe">Ukiyo-e (Estampe japonaise)</option>
+          <option value="hd-2d">HD-2D</option>
+          <option value="blueprint">Blueprint</option>
+          <option value="paper-popup">Paper Popup</option>
+          <option value="sketchnote">Sketchnote</option>
+          <option value="spy-titles">Spy Titles</option>
+          <option value="one-line">One Line</option>
+          <option value="iso-infographic">Iso Infographic</option>
+          <option value="watercolor">Watercolor</option>
+          <option value="whiteboard">Whiteboard</option>
+          <option value="retro-terminal">Retro Terminal</option>
+          <option value="pixel-art">Pixel Art</option>
+          <option value="cyberpunk-neon">Cyberpunk Neon</option>
+          <option value="comic-book">Comic Book</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label>3. Modèle IA</label>
+        <select id="modelSelect">
+          <option value="deepseek/deepseek-chat-v3-0324:free">DeepSeek V3 (Gratuit & Rapide)</option>
+          <option value="google/gemini-2.0-flash-exp:free">Gemini 2.0 Flash (Gratuit)</option>
+          <option value="openrouter/free">openrouter/free (Auto)</option>
+        </select>
+      </div>
+      <div>
+        <label>4. Tes images (optionnel)</label>
+        <input type="file" id="imageInput" accept="image/*" multiple style="font-size:0.8rem;color:var(--muted);" />
+      </div>
+    </div>
+
+    <div>
+      <label>5. Scénario / Prompt (30 secondes)</label>
+      <textarea id="promptInput" rows="3">Une scène d'action et de contemplation de 30 secondes dans le style peinture traditionnelle japonaise à l'encre Sumi-e.</textarea>
+    </div>
+
+    <button id="generateBtn" onclick="lancerGeneration()">Générer & Enregistrer (30s)</button>
+
+    <div class="bar">
+      <span id="status">Prêt.</span>
+      <span id="timerText">00.0s / 30.0s</span>
+    </div>
+
+    <canvas id="stage" width="1280" height="720"></canvas>
+
+    <div class="bar">
+      <button id="replayBtn" class="btn-ghost" disabled onclick="jouerAnimation(false)">Rejouer</button>
+      <a id="downloadLink" class="dl-btn">Télécharger la vidéo (30s)</a>
+    </div>
+
+    <div class="saved-box">
+      <label>Projets sauvegardés (local)</label>
+      <div id="savedList"></div>
+    </div>
+  </div>
+
   <script>
     const REPO_OWNER = "lemomo-ai";
     const REPO_NAME = "lemo-opuscar";
@@ -41,7 +177,8 @@
     });
 
     function renderSaved() {
-      const list = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
+      const raw = localStorage.getItem(STORE_KEY);
+      const list = raw ? JSON.parse(raw) : new Array();
       const box = document.getElementById("savedList");
       if (!list.length) {
         box.innerHTML = '<span style="font-size:0.78rem;color:var(--muted);">Aucun projet enregistré.</span>';
@@ -60,7 +197,9 @@
     }
 
     window.chargerProjet = (i) => {
-      const p = JSON.parse(localStorage.getItem(STORE_KEY) || "[]")[i];
+      const list = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
+      const p = list[i];
+      if (!p) return;
       document.getElementById("styleSelect").value = p.style;
       document.getElementById("promptInput").value = p.prompt;
       currentRenderFn = new Function("ctx", "t", "duration", "images", p.code);
@@ -71,127 +210,3 @@
     window.supprimerProjet = (i) => {
       const list = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
       list.splice(i, 1);
-      localStorage.setItem(STORE_KEY, JSON.stringify(list));
-      renderSaved();
-    };
-    renderSaved();
-
-    function jouerAnimation(record = false) {
-      if (animId) cancelAnimationFrame(animId);
-      const canvas = document.getElementById("stage");
-      const ctx = canvas.getContext("2d");
-
-      const origScale = ctx.scale.bind(ctx);
-      ctx.scale = (x, y) => origScale(x, y === undefined ? x : y);
-
-      let recorder = null;
-      let chunks = new Array();
-      if (record) {
-        const stream = canvas.captureStream(30);
-        const mimeType = MediaRecorder.isTypeSupported("video/mp4") ? "video/mp4" : "video/webm";
-        recorder = new MediaRecorder(stream, { mimeType: mimeType, videoBitsPerSecond: 5000000 });
-        recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
-        recorder.onstop = () => {
-          const link = document.getElementById("downloadLink");
-          const ext = mimeType.includes("mp4") ? "mp4" : "webm";
-          link.href = URL.createObjectURL(new Blob(chunks, { type: mimeType }));
-          link.download = "mandalore-30s." + ext;
-          link.textContent = "Télécharger " + ext.toUpperCase() + " (30s)";
-          link.style.display = "inline-block";
-          document.getElementById("status").textContent = "Terminé !";
-          document.getElementById("generateBtn").disabled = false;
-        };
-        recorder.start();
-        document.getElementById("status").textContent = "Enregistrement (30s)...";
-      }
-
-      const start = performance.now();
-      function loop(now) {
-        const t = Math.min((now - start) / 1000, 30.0);
-        ctx.save();
-        try {
-          if (currentRenderFn) currentRenderFn(ctx, t, 30.0, loadedImages);
-        } catch (e) {
-          ctx.fillStyle = "#111";
-          ctx.fillRect(0, 0, 1280, 720);
-          ctx.fillStyle = "#f87171";
-          ctx.font = "20px sans-serif";
-          ctx.fillText("Erreur dessin : " + e.message, 40, 80);
-        }
-        ctx.restore();
-        document.getElementById("timerText").textContent = t.toFixed(1) + "s / 30.0s";
-        if (t < 30.0) animId = requestAnimationFrame(loop);
-        else if (recorder && recorder.state !== "inactive") recorder.stop();
-      }
-      animId = requestAnimationFrame(loop);
-    }
-
-    async function lancerGeneration() {
-      const apiKey = apiKeyEl.value.trim();
-      const styleFolder = document.getElementById("styleSelect").value;
-      const model = document.getElementById("modelSelect").value;
-      const userPrompt = document.getElementById("promptInput").value.trim();
-      const statusEl = document.getElementById("status");
-      const btn = document.getElementById("generateBtn");
-
-      if (!apiKey || !userPrompt) return alert("Mets ta clé OpenRouter et ton prompt !");
-      btn.disabled = true;
-      document.getElementById("downloadLink").style.display = "none";
-      statusEl.textContent = "Lecture du style Lemo-Opuscar...";
-
-      try {
-        let styleInstructions = "Style artistique Lemo-Opuscar : " + styleFolder;
-        try {
-          const r = await fetch(GH_RAW + "styles/" + styleFolder + "/STYLE.md");
-          if (r.ok) styleInstructions = await r.text();
-        } catch {}
-
-        statusEl.textContent = "Génération du code d'animation 30s...";
-        const systemPrompt = "Tu es un réalisateur expert en HTML5 Canvas 2D (Lemo-Opuscar).\n" +
-          "Écris UNIQUEMENT les instructions JavaScript qui dessinent une animation riche de 30s sur un canvas 1280x720.\n" +
-          "VARIABLES DISPONIBLES : ctx (2D 1280x720), t (secondes de 0.0 à 30.0), duration (30.0), images (Array HTMLImageElement, longueur=" + loadedImages.length + ").\n" +
-          "RÈGLES :\n" +
-          "1. Pas de function ... {} autour, pas de backticks.\n" +
-          "2. Peins toujours tout le fond (1280x720) en premier selon le style " + styleFolder + ".\n" +
-          "3. Anime des éléments complexes, lumières, particules et textes sur 30 secondes. Si images.length > 0, affiche et anime toutes les images avec ctx.drawImage().\n" +
-          "4. Direction artistique (" + styleFolder + ") : " + styleInstructions.slice(0, 2200);
-
-        const res = await fetch(OR_URL, {
-          method: "POST",
-          headers: {
-            "Authorization": "Bearer " + apiKey,
-            "Content-Type": "application/json",
-            "HTTP-Referer": location.href,
-            "X-Title": "The Mandalore Studio"
-          },
-          body: JSON.stringify({
-            model: model,
-            messages: [
-              { role: "system", content: systemPrompt },
-              { role: "user", content: "Scénario : " + userPrompt + ". Images : " + loadedImages.length + "." }
-            ]
-          })
-        });
-
-        const data = await res.json();
-        if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
-
-        let code = data.choices[0].message.content.replace(/```javascript|```js|```/gi, "").trim();
-        const fnMatch = code.match(/^function\s*[a-zA-Z0-9_]*\s*\([^)]*\)\s*\{([\s\S]*)\}$/);
-        if (fnMatch) code = fnMatch[1];
-
-        currentRenderFn = new Function("ctx", "t", "duration", "images", code);
-        document.getElementById("replayBtn").disabled = false;
-
-        const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
-        saved.unshift({ style: styleFolder, prompt: userPrompt, code: code });
-        localStorage.setItem(STORE_KEY, JSON.stringify(saved.slice(0, 20)));
-        renderSaved();
-
-        jouerAnimation(true);
-      } catch (err) {
-        statusEl.textContent = "Erreur : " + (err.message || err);
-        btn.disabled = false;
-      }
-    }
-  </script>
