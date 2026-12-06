@@ -33,15 +33,13 @@ canvas{width:100%;aspect-ratio:16/9;background:#000;border:1px solid #27272a;bor
       <option value="cyberpunk-neon">Cyberpunk Neon</option>
     </select>
     <select id="md">
-      <option value="qwen/qwen3-coder:free">Qwen3 Coder (Gratuit · Recommandé)</option>
-      <option value="openrouter/free">openrouter/free (Auto Gratuit)</option>
-      <option value="google/gemini-2.5-pro-exp-03-25:free">Gemini 2.5 Pro (Gratuit)</option>
+      <option value="openrouter/free">openrouter/free (Auto 100% Gratuit)</option>
     </select>
   </div>
   <input type="file" id="imgs" accept="image/*" multiple style="font-size:12px;color:#a1a1aa">
   <textarea id="pr" rows="3">Plongée dans les nuages vers une vallée où volent des grues, puis course rapide d'un samouraï bondissant de toit en toit sous la pluie avec son écharpe rouge flottante, apparition d'un dragon d'encre au-dessus d'un torrent, et zoom arrière final vers un cerisier en fleurs face au soleil levant avec un sceau rouge.</textarea>
   <button id="go">1. Générer l'animation (sans lecture auto)</button>
-  <div id="msg" style="font-size:13px;color:#a1a1aa">Chargement des styles...</div>
+  <div id="msg" style="font-size:13px;color:#a1a1aa">Chargement des styles et modèles gratuits...</div>
   <canvas id="cv" width="1280" height="720"></canvas>
   <div class="bar">
     <button id="playBtn" class="sec" disabled style="flex:1">2. Lire l'animation (0s - 30s)</button>
@@ -55,18 +53,20 @@ canvas{width:100%;aspect-ratio:16/9;background:#000;border:1px solid #27272a;bor
 localStorage.removeItem('k');
 const H = "https://";
 const URL_OR = H + "openrouter" + ".ai/api/v1/chat/completions";
+const URL_MODELS = H + "openrouter" + ".ai/api/v1/models";
 const URL_RAW = H + "raw.githubusercontent" + ".com/lemomo-ai/lemo-opuscar/main/";
 let listImgs = new Array();
 let renderFn = null;
 let animId = null;
 
+// 1. Charger les 99 styles Lemo-Opuscar
 fetch(URL_RAW + "README.md").then(r => r.text()).then(mdText => {
   const rx = /cards\/([a-z0-9-]+)-poster\.webp/gi;
   const seen = new Set(Array.from(st.options).map(o => o.value));
   let m;
   while ((m = rx.exec(mdText)) !== null) {
-    if (!seen.has(m.item ? m.item : m[1])) {
-      const slug = m[1];
+    const slug = m[1];
+    if (!seen.has(slug)) {
       seen.add(slug);
       const opt = document.createElement("option");
       opt.value = slug;
@@ -74,7 +74,19 @@ fetch(URL_RAW + "README.md").then(r => r.text()).then(mdText => {
       st.appendChild(opt);
     }
   }
-  msg.textContent = "Prêt (" + seen.size + " styles disponibles).";
+}).catch(() => {});
+
+// 2. Charger UNIQUEMENT les vrais modèles 100% gratuits (prix = 0) depuis OpenRouter
+fetch(URL_MODELS).then(r => r.json()).then(res => {
+  const list = (res && res.data) || [];
+  const freeModels = list.filter(m => m.pricing && String(m.pricing.prompt) === "0" && String(m.pricing.completion) === "0" && m.id !== "openrouter/free");
+  freeModels.forEach(m => {
+    const opt = document.createElement("option");
+    opt.value = m.id;
+    opt.textContent = (m.name || m.id) + " (Gratuit)";
+    md.appendChild(opt);
+  });
+  msg.textContent = "Prêt (" + freeModels.length + " modèles 100% gratuits chargés).";
 }).catch(() => { msg.textContent = "Prêt."; });
 
 imgs.onchange = async (e) => {
@@ -173,15 +185,14 @@ go.onclick = async () => {
         model: md.value,
         temperature: 0.45,
         max_tokens: 16000,
-        reasoning: { exclude: true },
         messages: [{ role: "system", content: sys }, { role: "user", content: pr.value }]
       })
     });
     const d = await r.json();
     if (d.error) throw new Error(d.error.message || JSON.stringify(d.error));
     const choice = d.choices && d.choices[0];
-    const rawText = choice && choice.message && choice.message.content;
-    if (!rawText) throw new Error("Réponse vide du modèle, change de modèle ou relance.");
+    const rawText = choice && choice.message && (choice.message.content || choice.message.reasoning);
+    if (!rawText) throw new Error("Réponse vide du modèle, choisis un autre modèle gratuit dans la liste.");
 
     let code = rawText.replace(/```[a-z]*|```/gi, "").trim();
     const fnMatch = code.match(/function\s*[a-zA-Z0-9_]*\s*\([^)]*\)\s*\{([\s\S]*)\}/);
@@ -193,19 +204,4 @@ go.onclick = async () => {
     try {
       renderFn = new Function("ctx", "t", "images", code);
     } catch (syntaxErr) {
-      throw new Error("Code IA incomplet (" + syntaxErr.message + "). Relance le bouton.");
-    }
-
-    drawFrame(0.5);
-    playBtn.disabled = false;
-    recBtn.disabled = false;
-    msg.textContent = "Animation prête ! Clique sur « 2. Lire l'animation » quand tu es prêt à regarder.";
-  } catch (e) {
-    msg.textContent = "Erreur : " + e.message;
-  } finally {
-    go.disabled = false;
-  }
-};
-</script>
-</body>
-</html>
+      throw new Error("Code IA incomplet (" + syntaxErr.message + "). Choisis un autre modèle gratuit dans la liste.");
