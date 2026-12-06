@@ -5,208 +5,140 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>The Mandalore Studio</title>
   <style>
-    :root {
-      --bg: #070708;
-      --surface: #111114;
-      --border: #222226;
-      --text: #f3f4f6;
-      --muted: #8e8e93;
-      --accent: #e5e5e0;
-    }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 24px; min-height: 100vh; }
-    .container { width: 100%; max-width: 920px; display: flex; flex-direction: column; gap: 14px; }
-    header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
-    h1 { font-size: 1.25rem; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
-    .sub { font-size: 0.78rem; color: var(--muted); }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
-    input[type="password"], input[type="text"], select, textarea {
-      width: 100%; background: var(--surface); border: 1px solid var(--border); color: var(--text);
-      padding: 9px 12px; border-radius: 8px; font-size: 0.85rem; outline: none;
-    }
-    input:focus, select:focus, textarea:focus { border-color: #555; }
-    button {
-      background: var(--accent); color: #070708; border: none; padding: 11px 16px;
-      border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.88rem; transition: opacity 0.15s;
-    }
-    button:hover:not(:disabled) { opacity: 0.9; }
-    button:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn-ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 7px 12px; font-size: 0.8rem; }
-    canvas { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; border: 1px solid var(--border); display: block; }
-    .bar { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--muted); }
-    .dl-btn { background: #10b981; color: #052e16; padding: 8px 14px; border-radius: 6px; font-weight: 600; text-decoration: none; display: none; }
-    .saved-box { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
-    .saved-item { display: flex; justify-content: space-between; align-items: center; background: var(--surface); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.8rem; }
-    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    :root { --bg:#070708; --s:#111114; --b:#222226; --t:#f3f4f6; --m:#8e8e93; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--t); display:flex; justify-content:center; padding:24px; }
+    .wrap { width:100%; max-width:900px; display:flex; flex-direction:column; gap:12px; }
+    header { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--b); padding-bottom:10px; }
+    h1 { font-size:1.2rem; margin:0; }
+    .sub { font-size:0.75rem; color:var(--m); }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    label { display:block; font-size:0.72rem; color:var(--m); margin-bottom:4px; }
+    input, select, textarea { width:100%; background:var(--s); border:1px solid var(--b); color:var(--t); padding:8px 10px; border-radius:6px; font-size:0.84rem; outline:none; }
+    button { background:#e5e5e0; color:#070708; border:none; padding:10px 14px; border-radius:6px; font-weight:600; cursor:pointer; }
+    button:disabled { opacity:0.4; }
+    .ghost { background:var(--s); color:var(--t); border:1px solid var(--b); padding:6px 10px; font-size:0.78rem; }
+    canvas { width:100%; aspect-ratio:16/9; background:#000; border-radius:6px; border:1px solid var(--b); display:block; }
+    .bar { display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; color:var(--m); }
+    .dl { background:#10b981; color:#052e16; padding:7px 12px; border-radius:6px; font-weight:600; text-decoration:none; display:none; }
+    .item { display:flex; justify-content:space-between; align-items:center; background:var(--s); padding:7px 10px; border-radius:6px; border:1px solid var(--b); font-size:0.78rem; margin-top:6px; }
   </style>
 </head>
 <body>
-
-  <div id="lockScreen" style="position:fixed;inset:0;background:#050505;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;">
-    <h2 style="font-weight:500;margin:0;">The Mandalore Studio</h2>
+  <div id="lock" style="position:fixed;inset:0;background:#050505;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;">
+    <h2 style="margin:0;font-weight:500;">The Mandalore Studio</h2>
     <div style="display:flex;gap:8px;">
-      <input type="password" id="lockPass" placeholder="Code d'accès..." onkeydown="if(event.key==='Enter')document.getElementById('unlockBtn').click();" style="width:210px;">
-      <button id="unlockBtn" onclick="if(document.getElementById('lockPass').value==='Mandalore#Studio-2026!'){localStorage.setItem('mandalore_ok','1');document.getElementById('lockScreen').style.display='none';}else{alert('Code incorrect');}">Entrer</button>
+      <input type="password" id="pass" placeholder="Code d'accès..." style="width:200px;">
+      <button id="enter">Entrer</button>
     </div>
   </div>
-  <script>
-    if (localStorage.getItem('mandalore_ok') === '1') {
-      document.getElementById('lockScreen').style.display = 'none';
-    }
-  </script>
 
-  <div class="container">
+  <div class="wrap">
     <header>
-      <div>
-        <h1>The Mandalore Studio</h1>
-        <span class="sub">Studio d'animation 2D et de développement logiciel propulsé par le code et l'IA</span>
-      </div>
-      <button class="btn-ghost" onclick="localStorage.removeItem('mandalore_ok');location.reload();">Verrouiller</button>
+      <div><h1>The Mandalore Studio</h1><span class="sub">Studio d'animation 2D et de développement logiciel propulsé par le code et l'IA</span></div>
+      <button class="ghost" id="lockBtn">Verrouiller</button>
     </header>
-
-    <div class="grid-2">
-      <div>
-        <label>1. Clé OpenRouter (mémorisée sur ton navigateur)</label>
-        <input type="password" id="apiKey" placeholder="sk-or-v1-..." />
-      </div>
-      <div>
-        <label>2. Style (Lemo-Opuscar)</label>
-        <select id="styleSelect">
-          <option value="ink-wash">Ink Wash (Lavis d'encre japonaise)</option>
-          <option value="anime">Anime (Animation japonaise)</option>
-          <option value="cel-anime-80s">80s Cel Anime</option>
-          <option value="ukiyoe">Ukiyo-e (Estampe japonaise)</option>
-          <option value="hd-2d">HD-2D</option>
-          <option value="blueprint">Blueprint</option>
-          <option value="paper-popup">Paper Popup</option>
-          <option value="sketchnote">Sketchnote</option>
-          <option value="spy-titles">Spy Titles</option>
-          <option value="one-line">One Line</option>
-          <option value="iso-infographic">Iso Infographic</option>
-          <option value="watercolor">Watercolor</option>
-          <option value="whiteboard">Whiteboard</option>
-          <option value="retro-terminal">Retro Terminal</option>
-          <option value="pixel-art">Pixel Art</option>
-          <option value="cyberpunk-neon">Cyberpunk Neon</option>
-          <option value="comic-book">Comic Book</option>
-        </select>
-      </div>
+    <div class="row">
+      <div><label>1. Clé OpenRouter</label><input type="password" id="apiKey" placeholder="sk-or-v1-..." /></div>
+      <div><label>2. Style (Lemo-Opuscar)</label><select id="style"><option value="ink-wash">Ink Wash</option><option value="anime">Anime</option><option value="ukiyoe">Ukiyo-e</option><option value="hd-2d">HD-2D</option><option value="blueprint">Blueprint</option><option value="watercolor">Watercolor</option><option value="cyberpunk-neon">Cyberpunk Neon</option></select></div>
     </div>
-
-    <div class="grid-2">
-      <div>
-        <label>3. Modèle IA</label>
-        <select id="modelSelect">
-          <option value="deepseek/deepseek-chat-v3-0324:free">DeepSeek V3 (Gratuit & Rapide)</option>
-          <option value="google/gemini-2.0-flash-exp:free">Gemini 2.0 Flash (Gratuit)</option>
-          <option value="openrouter/free">openrouter/free (Auto)</option>
-        </select>
-      </div>
-      <div>
-        <label>4. Tes images (optionnel)</label>
-        <input type="file" id="imageInput" accept="image/*" multiple style="font-size:0.8rem;color:var(--muted);" />
-      </div>
+    <div class="row">
+      <div><label>3. Modèle IA</label><select id="model"><option value="deepseek/deepseek-chat-v3-0324:free">DeepSeek V3 (Gratuit)</option><option value="google/gemini-2.0-flash-exp:free">Gemini 2.0 Flash</option><option value="openrouter/free">openrouter/free</option></select></div>
+      <div><label>4. Images (optionnel)</label><input type="file" id="imgs" accept="image/*" multiple /></div>
     </div>
-
-    <div>
-      <label>5. Scénario / Prompt (30 secondes)</label>
-      <textarea id="promptInput" rows="3">Une scène d'action et de contemplation de 30 secondes dans le style peinture traditionnelle japonaise à l'encre Sumi-e.</textarea>
-    </div>
-
-    <button id="generateBtn" onclick="lancerGeneration()">Générer & Enregistrer (30s)</button>
-
-    <div class="bar">
-      <span id="status">Prêt.</span>
-      <span id="timerText">00.0s / 30.0s</span>
-    </div>
-
+    <div><label>5. Scénario (30s)</label><textarea id="prompt" rows="3">Une scène d'action japonaise de 30 secondes à l'encre Sumi-e.</textarea></div>
+    <button id="gen">Générer & Enregistrer (30s)</button>
+    <div class="bar"><span id="status">Prêt.</span><span id="timer">00.0s / 30.0s</span></div>
     <canvas id="stage" width="1280" height="720"></canvas>
-
-    <div class="bar">
-      <button id="replayBtn" class="btn-ghost" disabled onclick="jouerAnimation(false)">Rejouer</button>
-      <a id="downloadLink" class="dl-btn">Télécharger la vidéo (30s)</a>
-    </div>
-
-    <div class="saved-box">
-      <label>Projets sauvegardés (local)</label>
-      <div id="savedList"></div>
-    </div>
+    <div class="bar"><button class="ghost" id="replay" disabled>Rejouer</button><a id="dl" class="dl">Télécharger (30s)</a></div>
+    <div><label>Projets sauvegardés</label><div id="saved"></div></div>
   </div>
 
   <script>
-    const REPO_OWNER = "lemomo-ai";
-    const REPO_NAME = "lemo-opuscar";
-    const STORE_KEY = "mandalore_anims_v1";
-    const OR_URL = "https://openrouter.ai" + "/api/v1/chat/completions";
-    const GH_RAW = "https://githubusercontent.com" + REPO_OWNER + "/" + REPO_NAME + "/main/";
+    const CODE = "Mandalore#Studio-2026!", KEY_STORE = "ms_key", PROJ_STORE = "ms_proj";
+    const OR_API = "https://openrouter.ai" + "/api/v1/chat/completions";
+    const GH_API = "https://githubusercontent.com" + "lemomo-ai/lemo-opuscar/main/";
+    const $ = id => document.getElementById(id);
 
-    let loadedImages = new Array();
-    let currentRenderFn = null;
-    let animId = null;
+    if (localStorage.getItem("ms_ok") === "1") $("lock").style.display = "none";
+    $("enter").onclick = () => { if ($("pass").value === CODE) { localStorage.setItem("ms_ok", "1"); $("lock").style.display = "none"; } else alert("Code incorrect"); };
+    $("pass").onkeydown = e => { if (e.key === "Enter") $("enter").click(); };
+    $("lockBtn").onclick = () => { localStorage.removeItem("ms_ok"); location.reload(); };
 
-    const apiKeyEl = document.getElementById("apiKey");
-    apiKeyEl.value = localStorage.getItem("mandalore_or_key") || "";
-    apiKeyEl.oninput = () => localStorage.setItem("mandalore_or_key", apiKeyEl.value.trim());
+    let images = [], renderFn = null, animId = null;
+    $("apiKey").value = localStorage.getItem(KEY_STORE) || "";
+    $("apiKey").oninput = () => localStorage.setItem(KEY_STORE, $("apiKey").value.trim());
 
-    fetch(GH_RAW + "README.md").then(r => r.text()).then(md => {
-      const rx = /cards\/([a-z0-9-]+)-poster\.webp/gi;
-      const sel = document.getElementById("styleSelect");
-      const seen = new Set(Array.from(sel.options).map(o => o.value));
-      let m;
-      while ((m = rx.exec(md)) !== null) {
-        if (!seen.has(m[1])) {
-          seen.add(m[1]);
-          const o = document.createElement("option");
-          o.value = m[1];
-          o.textContent = m[1].replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
-          sel.appendChild(o);
-        }
-      }
+    fetch(GH_API + "README.md").then(r => r.text()).then(md => {
+      const rx = /cards\/([a-z0-9-]+)-poster\.webp/gi, seen = new Set(Array.from($("style").options).map(o => o.value));
+      let m; while ((m = rx.exec(md)) !== null) if (!seen.has(m[1])) { seen.add(m[1]); const o = document.createElement("option"); o.value = m[1]; o.textContent = m[1]; $("style").appendChild(o); }
     }).catch(() => {});
 
-    document.getElementById("imageInput").addEventListener("change", async (e) => {
-      loadedImages = new Array();
-      for (const f of e.target.files) {
-        const img = new Image();
-        img.src = URL.createObjectURL(f);
-        await img.decode();
-        loadedImages.push(img);
-      }
-      document.getElementById("status").textContent = loadedImages.length + " image(s) chargée(s).";
-    });
-
-    function renderSaved() {
-      const raw = localStorage.getItem(STORE_KEY);
-      const list = raw ? JSON.parse(raw) : new Array();
-      const box = document.getElementById("savedList");
-      if (!list.length) {
-        box.innerHTML = '<span style="font-size:0.78rem;color:var(--muted);">Aucun projet enregistré.</span>';
-        return;
-      }
-      box.innerHTML = "";
-      list.forEach((p, i) => {
-        const div = document.createElement("div");
-        div.className = "saved-item";
-        div.innerHTML = '<span><strong>' + p.style + '</strong> — ' + p.prompt.slice(0, 55) + '...</span>' +
-          '<div style="display:flex;gap:6px;">' +
-          '<button class="btn-ghost" onclick="chargerProjet(' + i + ')">Lire</button>' +
-          '<button class="btn-ghost" onclick="supprimerProjet(' + i + ')">Suppr.</button></div>';
-        box.appendChild(div);
-      });
-    }
-
-    window.chargerProjet = (i) => {
-      const list = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
-      const p = list[i];
-      if (!p) return;
-      document.getElementById("styleSelect").value = p.style;
-      document.getElementById("promptInput").value = p.prompt;
-      currentRenderFn = new Function("ctx", "t", "duration", "images", p.code);
-      document.getElementById("replayBtn").disabled = false;
-      jouerAnimation(false);
+    $("imgs").onchange = async e => {
+      images = [];
+      for (const f of e.target.files) { const im = new Image(); im.src = URL.createObjectURL(f); await im.decode(); images.push(im); }
+      $("status").textContent = images.length + " image(s).";
     };
 
-    window.supprimerProjet = (i) => {
-      const list = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
-      list.splice(i, 1);
+    function drawList() {
+      const list = JSON.parse(localStorage.getItem(PROJ_STORE) || "[]");
+      $("saved").innerHTML = list.length ? "" : '<span style="font-size:0.75rem;color:#8e8e93;">Aucun projet.</span>';
+      list.forEach((p, i) => {
+        const d = document.createElement("div"); d.className = "item";
+        d.innerHTML = '<span><b>' + p.style + '</b> — ' + p.prompt.slice(0, 45) + '...</span><div><button class="ghost" onclick="loadP(' + i + ')">Lire</button> <button class="ghost" onclick="delP(' + i + ')">Suppr</button></div>';
+        $("saved").appendChild(d);
+      });
+    }
+    window.loadP = i => { const p = JSON.parse(localStorage.getItem(PROJ_STORE) || "[]")[i]; $("style").value = p.style; $("prompt").value = p.prompt; renderFn = new Function("ctx","t","duration","images", p.code); $("replay").disabled = false; play(false); };
+    window.delP = i => { const l = JSON.parse(localStorage.getItem(PROJ_STORE) || "[]"); l.splice(i, 1); localStorage.setItem(PROJ_STORE, JSON.stringify(l)); drawList(); };
+    drawList();
+
+    function play(recOn) {
+      if (animId) cancelAnimationFrame(animId);
+      const c = $("stage"), ctx = c.getContext("2d"), sc = ctx.scale.bind(ctx);
+      ctx.scale = (x, y) => sc(x, y === undefined ? x : y);
+      let rec = null, chunks = [];
+      if (recOn) {
+        const mime = MediaRecorder.isTypeSupported("video/mp4") ? "video/mp4" : "video/webm";
+        rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 5000000 });
+        rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+        rec.onstop = () => {
+          const ext = mime.includes("mp4") ? "mp4" : "webm";
+          $("dl").href = URL.createObjectURL(new Blob(chunks, { type: mime }));
+          $("dl").download = "mandalore-30s." + ext;
+          $("dl").textContent = "Télécharger " + ext.toUpperCase();
+          $("dl").style.display = "inline-block";
+          $("status").textContent = "Terminé !";
+          $("gen").disabled = false;
+        };
+        rec.start(); $("status").textContent = "Enregistrement (30s)...";
+      }
+      const t0 = performance.now();
+      function step(now) {
+        const t = Math.min((now - t0) / 1000, 30);
+        ctx.save();
+        try { if (renderFn) renderFn(ctx, t, 30, images); } catch (e) { ctx.fillStyle="#111"; ctx.fillRect(0,0,1280,720); ctx.fillStyle="#f87171"; ctx.fillText(e.message,30,60); }
+        ctx.restore();
+        $("timer").textContent = t.toFixed(1) + "s / 30.0s";
+        if (t < 30) animId = requestAnimationFrame(step); else if (rec && rec.state !== "inactive") rec.stop();
+      }
+      animId = requestAnimationFrame(step);
+    }
+
+    $("replay").onclick = () => play(false);
+    $("gen").onclick = async () => {
+      const key = $("apiKey").value.trim(), st = $("style").value, pr = $("prompt").value.trim();
+      if (!key || !pr) return alert("Clé et prompt requis !");
+      $("gen").disabled = true; $("dl").style.display = "none"; $("status").textContent = "Génération...";
+      try {
+        let md = "Style : " + st;
+        try { const r = await fetch(GH_API + "styles/" + st + "/STYLE.md"); if (r.ok) md = await r.text(); } catch {}
+        const sys = "Réalisateur HTML5 Canvas 2D (Lemo-Opuscar). Écris UNIQUEMENT le corps JS (sans function ni backticks) pour animer 30s sur ctx (1280x720), t (0..30), duration (30), images (len=" + images.length + "). Peins tout le fond d'abord. Style " + st + ":\n" + md.slice(0, 2000);
+        const res = await fetch(OR_API, {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json", "HTTP-Referer": location.href, "X-Title": "The Mandalore Studio" },
+          body: JSON.stringify({ model: $("model").value, messages: [{ role: "system", content: sys }, { role: "user", content: pr }] })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
+        let code = data.choices[0].message.content.replace(/```javascript|```js|```/gi, "").trim();
