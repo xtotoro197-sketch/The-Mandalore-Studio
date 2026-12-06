@@ -1,0 +1,108 @@
+import urllib.request
+from openai import OpenAI
+from google.colab import output
+from IPython.display import HTML, display
+
+def generer_animation_python(api_key, style_folder, user_prompt, nb_images):
+    style_instructions = f"Style artistique Lemo-Opuscar : {style_folder}"
+    try:
+        url = f"https://githubusercontent.com{style_folder}/STYLE.md"
+        style_instructions = urllib.request.urlopen(url, timeout=5).read().decode("utf-8")
+    except Exception:
+        pass
+
+    client = OpenAI(base_url="https://openrouter.ai" + "/api/v1", api_key=api_key.strip())
+    system_prompt = f"""Tu es un réalisateur expert en HTML5 Canvas 2D (Lemo-Opuscar).
+Écris UNIQUEMENT les instructions JavaScript qui dessinent une animation riche de 30s sur un canvas 1280x720.
+VARIABLES DISPONIBLES : ctx (2D 1280x720), t (secondes de 0.0 à 30.0), duration (30.0), images (Array HTMLImageElement, longueur={nb_images}).
+RÈGLES :
+1. Pas de "function ... {{}}" autour, pas de ```.
+2. Peins toujours tout le fond (1280x720) en premier selon le style "{style_folder}".
+3. Anime des éléments complexes, lumières, particules et textes sur 30 secondes. Si images.length > 0, affiche et anime toutes les images avec ctx.drawImage().
+4. Direction artistique ({style_folder}) : {style_instructions[:2200]}"""
+
+    response = client.chat.completions.create(
+        model="openrouter/free",
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": f"Scénario : {user_prompt}. Images : {nb_images}."}
+        ]
+    )
+    return response.choices[0].message.content.replace("```javascript", "").replace("```js", "").replace("```", "").strip()
+
+output.register_callback('notebook.generer_animation', generer_animation_python)
+
+html_code = """
+<div style="font-family:sans-serif;background:#0f1117;color:#f3f4f6;padding:18px;border-radius:12px;border:1px solid #2a2f3d;max-width:880px;">
+  <h3 style="margin-top:0;">🎬 Opuscar Web — Studio 30s (Dépôt lemomo-ai/lemo-opuscar)</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+    <div><label style="font-size:12px;color:#9ca3af;">1. Clé OpenRouter</label><input type="password" id="apiKey" placeholder="sk-or-v1-..." style="width:100%;padding:8px;border-radius:6px;border:1px solid #2a2f3d;background:#181b24;color:#fff;"></div>
+    <div><label style="font-size:12px;color:#9ca3af;">2. Style (Lemo-Opuscar)</label>
+      <select id="styleSelect" style="width:100%;padding:8px;border-radius:6px;border:1px solid #2a2f3d;background:#181b24;color:#fff;">
+        <option value="anime">Anime (Animation japonaise)</option><option value="hd-2d">HD-2D</option><option value="blueprint">Blueprint</option><option value="paper-popup">Paper Popup</option><option value="sketchnote">Sketchnote</option><option value="spy-titles">Spy Titles</option><option value="one-line">One Line</option><option value="iso-infographic">Iso Infographic</option><option value="watercolor">Watercolor</option><option value="whiteboard">Whiteboard</option><option value="ink-wash">Ink Wash</option><option value="retro-terminal">Retro Terminal</option><option value="pixel-art">Pixel Art</option><option value="cyberpunk-neon">Cyberpunk Neon</option><option value="comic-book">Comic Book</option>
+      </select>
+    </div>
+  </div>
+  <div style="margin-bottom:10px;"><label style="font-size:12px;color:#9ca3af;">3. Tes images (optionnel) : </label><input type="file" id="imageInput" accept="image/*" multiple style="color:#9ca3af;"></div>
+  <div style="margin-bottom:10px;"><label style="font-size:12px;color:#9ca3af;">4. Prompt (30s)</label><textarea id="promptInput" rows="2" style="width:100%;padding:8px;border-radius:6px;border:1px solid #2a2f3d;background:#181b24;color:#fff;">Un samouraï solitaire debout sur le toit d'un temple la nuit sous une pleine lune géante, avec des pétales de cerisier roses qui tourbillonnent dans le vent et mes images flottantes autour de lui.</textarea></div>
+  <button id="generateBtn" onclick="lancerGeneration()" style="background:#6366f1;color:#fff;border:none;padding:12px;border-radius:8px;font-weight:bold;cursor:pointer;width:100%;">✨ Générer & Enregistrer (30s)</button>
+  <p id="status" style="color:#a5b4fc;font-size:13px;margin:10px 0;">✅ Prêt !</p>
+  <canvas id="stage" width="1280" height="720" style="width:100%;background:#090d16;border-radius:8px;border:1px solid #2a2f3d;"></canvas>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+    <span id="timerText" style="font-size:13px;">00.0s / 30.0s</span>
+    <a id="downloadLink" style="display:none;background:#10b981;color:#052e16;padding:8px 14px;border-radius:6px;font-weight:bold;text-decoration:none;">⬇️ Télécharger (30s)</a>
+  </div>
+</div>
+<script>
+let loadedImages = [];
+document.getElementById("imageInput").addEventListener("change", async (e) => {
+  loadedImages = [];
+  for (const f of e.target.files) { const img = new Image(); img.src = URL.createObjectURL(f); await img.decode(); loadedImages.push(img); }
+  document.getElementById("status").textContent = `📸 ${loadedImages.length} image(s) prête(s).`;
+});
+async function lancerGeneration() {
+  const apiKey = document.getElementById("apiKey").value.trim();
+  const styleFolder = document.getElementById("styleSelect").value;
+  const userPrompt = document.getElementById("promptInput").value.trim();
+  const statusEl = document.getElementById("status");
+  const btn = document.getElementById("generateBtn");
+  if (!apiKey || !userPrompt) return alert("Mets ta clé et ton prompt !");
+  btn.disabled = true; document.getElementById("downloadLink").style.display = "none";
+  statusEl.textContent = "⏳ Génération de l'animation 30s en cours...";
+  try {
+    const res = await google.colab.kernel.invokeFunction('notebook.generer_animation', [apiKey, styleFolder, userPrompt, loadedImages.length], {});
+    let code = eval(res.data['text/plain']).trim();
+    const fnMatch = code.match(/^function\s*[a-zA-Z0-9_]*\s*\([^)]*\)\s*\{([\s\S]*)\}$/);
+    if (fnMatch) code = fnMatch[1];
+    const renderFn = new Function("ctx", "t", "duration", "images", code);
+    const canvas = document.getElementById("stage"), ctx = canvas.getContext("2d");
+    const stream = canvas.captureStream(30);
+    const mimeType = MediaRecorder.isTypeSupported("video/mp4") ? "video/mp4" : "video/webm";
+    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 5000000 });
+    let chunks = [];
+    recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+    recorder.onstop = () => {
+      const link = document.getElementById("downloadLink");
+      const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+      link.href = URL.createObjectURL(new Blob(chunks, { type: mimeType }));
+      link.download = `opuscar-30s.${ext}`;
+      link.textContent = `⬇️ Télécharger ${ext.toUpperCase()} (30s)`;
+      link.style.display = "inline-block";
+      statusEl.textContent = "✅ Terminé !"; btn.disabled = false;
+    };
+    recorder.start(); statusEl.textContent = "🔴 Enregistrement (30s)...";
+    const start = performance.now();
+    function loop(now) {
+      const t = Math.min((now - start) / 1000, 30.0);
+      ctx.save();
+      try { renderFn(ctx, t, 30.0, loadedImages); } catch (e) { ctx.fillStyle="#1e1b4b"; ctx.fillRect(0,0,1280,720); ctx.fillStyle="#f87171"; ctx.font="22px sans-serif"; ctx.fillText("Erreur dessin : "+e.message, 40, 80); }
+      ctx.restore();
+      document.getElementById("timerText").textContent = `${t.toFixed(1)}s / 30.0s`;
+      if (t < 30.0) requestAnimationFrame(loop); else recorder.stop();
+    }
+    requestAnimationFrame(loop);
+  } catch (err) { statusEl.textContent = "❌ Erreur : " + (err.message || err); btn.disabled = false; }
+}
+</script>
+"""
+display(HTML(html_code))
