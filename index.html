@@ -19,7 +19,7 @@ canvas{width:100%;aspect-ratio:16/9;background:#000;border:1px solid #27272a;bor
     <p style="margin:4px 0 0;font-size:13px;color:#a1a1aa">Studio d'animation 2D et de développement logiciel propulsé par le code et l'IA</p>
   </div>
   <div class="g">
-    <input type="password" id="k" autocomplete="off" placeholder="Clé OpenRouter (sk-or-v1-...)">
+    <input type="password" id="k" autocomplete="off" placeholder="Clé OpenRouter (non enregistrée)">
     <select id="st">
       <option value="ink-wash">Ink Wash</option>
       <option value="anime">Anime</option>
@@ -33,7 +33,7 @@ canvas{width:100%;aspect-ratio:16/9;background:#000;border:1px solid #27272a;bor
   <input type="file" id="imgs" accept="image/*" multiple style="font-size:12px;color:#a1a1aa">
   <textarea id="pr" rows="3">Plongée dans les nuages vers une vallée où volent des grues, puis course rapide d'un samouraï bondissant de toit en toit sous la pluie avec son écharpe rouge flottante, apparition d'un dragon d'encre au-dessus d'un torrent, et zoom arrière final vers un cerisier en fleurs face au soleil levant avec un sceau rouge.</textarea>
   <button id="go">Générer & Enregistrer (30s)</button>
-  <div id="msg" style="font-size:13px;color:#a1a1aa">Prêt.</div>
+  <div id="msg" style="font-size:13px;color:#a1a1aa">Chargement des styles...</div>
   <canvas id="cv" width="1280" height="720"></canvas>
   <a id="dl" style="display:none;color:#10b981;font-weight:bold">Télécharger la vidéo (30s)</a>
 </div>
@@ -42,22 +42,22 @@ canvas{width:100%;aspect-ratio:16/9;background:#000;border:1px solid #27272a;bor
 localStorage.removeItem('k');
 const H = "https://";
 const URL_OR = H + "openrouter" + ".ai/api/v1/chat/completions";
-const URL_API = H + "api.github" + ".com/repos/lemomo-ai/lemo-opuscar/contents/styles";
-const URL_RAW = H + "raw.githubusercontent" + ".com/lemomo-ai/lemo-opuscar/main/styles/";
+const URL_RAW = H + "raw.githubusercontent" + ".com/lemomo-ai/lemo-opuscar/main/";
 let listImgs = new Array();
 
-fetch(URL_API).then(r => r.json()).then(items => {
-  if (!Array.isArray(items)) return;
+fetch(URL_RAW + "README.md").then(r => r.text()).then(md => {
+  const rx = /cards\/([a-z0-9-]+)-poster\.webp/gi;
   const seen = new Set(Array.from(st.options).map(o => o.value));
-  items.filter(x => x.type === "dir").forEach(dir => {
-    if (!seen.has(dir.name)) {
-      seen.add(dir.name);
+  let m;
+  while ((m = rx.exec(md)) !== null) {
+    if (!seen.has(m[1])) {
+      seen.add(m[1]);
       const opt = document.createElement("option");
-      opt.value = dir.name;
-      opt.textContent = dir.name.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      opt.value = m[1];
+      opt.textContent = m[1].replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
       st.appendChild(opt);
     }
-  });
+  }
   msg.textContent = "Prêt (" + seen.size + " styles chargés).";
 }).catch(() => { msg.textContent = "Prêt."; });
 
@@ -74,8 +74,8 @@ go.onclick = async () => {
   go.disabled = true; dl.style.display = "none"; msg.textContent = "Génération en cours...";
   try {
     let styleDoc = "Style : " + st.value;
-    try { const r = await fetch(URL_RAW + st.value + "/STYLE.md"); if (r.ok) styleDoc = (await r.text()).slice(0, 1800); } catch {}
-    const sys = "Tu es réalisateur HTML5 Canvas 2D. Écris UNIQUEMENT le corps JS (sans function ni backticks) pour animer 30s sur ctx (1280x720), t (0..30), images (len=" + listImgs.length + "). Peins tout le fond d abord. " + styleDoc;
+    try { const r = await fetch(URL_RAW + "styles/" + st.value + "/STYLE.md"); if (r.ok) styleDoc = (await r.text()).slice(0, 1800); } catch {}
+    const sys = "Tu es réalisateur HTML5 Canvas 2D. Écris UNIQUEMENT les instructions JS (sans function, sans backticks, et NE DÉCLARE PAS ctx ni canvas) pour animer 30s sur ctx (1280x720), t (0..30), images (len=" + listImgs.length + "). Peins tout le fond d abord. " + styleDoc;
     const r = await fetch(URL_OR, {
       method: "POST",
       headers: { "Authorization": "Bearer " + k.value.trim(), "Content-Type": "application/json" },
@@ -90,7 +90,14 @@ go.onclick = async () => {
     if (d.error) throw new Error(d.error.message || JSON.stringify(d.error));
     const rawText = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
     if (!rawText) throw new Error("Réponse vide, relance une fois.");
+
     let code = rawText.replace(/```[a-z]*|```/gi, "").trim();
+    const fnMatch = code.match(/function\s*[a-zA-Z0-9_]*\s*\([^)]*\)\s*\{([\s\S]*)\}/);
+    if (fnMatch) code = fnMatch[1];
+    code = code.replace(/\b(const|let|var)\s+ctx\b/g, "$1 _c");
+    code = code.replace(/\b(const|let|var)\s+canvas\b/g, "$1 _cv");
+    code = "const canvas = ctx.canvas, width = 1280, height = 720;\n" + code;
+
     const fn = new Function("ctx", "t", "images", code);
     const ctx = cv.getContext("2d"), sc = ctx.scale.bind(ctx);
     ctx.scale = (x, y) => sc(x, y === undefined ? x : y);
