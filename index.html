@@ -43,18 +43,24 @@ localStorage.removeItem('k');
 const URL_OR = "https://" + "openrouter.ai/api/v1/chat/completions";
 const URL_GH = "https://" + "https://githubusercontent.com";
 let listImgs = [];
+  
+fetch("https://github.com")
+  .then(r => r.json())
+  .then(items => {
+    const seen = new Set(Array.from(st.options).map(o => o.value));
+    items.filter(x => x.type === "dir").forEach(dir => {
+      if (!seen.has(dir.name)) {
+        seen.add(dir.name);
+        const opt = document.createElement("option");
+        opt.value = dir.name;
+        opt.textContent = dir.name.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+        st.appendChild(opt);
+      }
+    });
+    msg.textContent = "Prêt (" + seen.size + " styles chargés).";
+  }).catch(() => { msg.textContent = "Prêt."; });
 
-fetch(URL_GH + 'README.md').then(r => r.text()).then(md => {
-  const rx = /cards\/([a-z0-9-]+)-poster\.webp/gi;
-  const seen = new Set(Array.from(st.options).map(o => o.value));
-  let m;
-  while ((m = rx.exec(md)) !== null) {
-    if (!seen.has(m[1])) {
-      seen.add(m[1]);
-      const opt = document.createElement('option');
-      opt.value = m[1];
-      opt.textContent = m[1].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-      st.appendChild(opt);
+
     }
   }
   msg.textContent = 'Prêt (' + seen.size + ' styles disponibles).';
