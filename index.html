@@ -75,12 +75,13 @@ go.onclick = async () => {
   try {
     let styleDoc = "Style : " + st.value;
     try { const r = await fetch(URL_RAW + "styles/" + st.value + "/STYLE.md"); if (r.ok) styleDoc = (await r.text()).slice(0, 1800); } catch {}
-    const sys = "Tu es réalisateur HTML5 Canvas 2D. Écris UNIQUEMENT les instructions JS (sans function, sans backticks, et NE DÉCLARE PAS ctx ni canvas) pour animer 30s sur ctx (1280x720), t (0..30), images (len=" + listImgs.length + "). Peins tout le fond d abord. " + styleDoc;
+    const sys = "Tu es réalisateur HTML5 Canvas 2D. Écris UNIQUEMENT les instructions JS valides (sans function, sans backticks, et NE DÉCLARE PAS ctx ni canvas) pour animer 30s sur ctx (1280x720), t (0..30), images (len=" + listImgs.length + "). Peins tout le fond d abord. " + styleDoc;
     const r = await fetch(URL_OR, {
       method: "POST",
       headers: { "Authorization": "Bearer " + k.value.trim(), "Content-Type": "application/json" },
       body: JSON.stringify({
         model: "openrouter/free",
+        temperature: 0.4,
         max_tokens: 16000,
         reasoning: { exclude: true },
         messages: [{ role: "system", content: sys }, { role: "user", content: pr.value }]
@@ -98,7 +99,13 @@ go.onclick = async () => {
     code = code.replace(/\b(const|let|var)\s+canvas\b/g, "$1 _cv");
     code = "const canvas = ctx.canvas, width = 1280, height = 720;\n" + code;
 
-    const fn = new Function("ctx", "t", "images", code);
+    let fn;
+    try {
+      fn = new Function("ctx", "t", "images", code);
+    } catch (syntaxErr) {
+      throw new Error("Code IA incomplet (" + syntaxErr.message + "). Relance le bouton.");
+    }
+
     const ctx = cv.getContext("2d"), sc = ctx.scale.bind(ctx);
     ctx.scale = (x, y) => sc(x, y === undefined ? x : y);
 
