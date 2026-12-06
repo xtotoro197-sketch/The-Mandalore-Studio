@@ -6,49 +6,95 @@
 body{margin:0;background:#09090b;color:#f4f4f5;font-family:sans-serif;display:flex;justify-content:center;padding:24px}
 .w{width:100%;max-width:860px;display:flex;flex-direction:column;gap:12px}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-input,select,textarea{width:100%;background:#18181b;border:1px solid #27272a;color:#fff;padding:8px;border-radius:6px;box-sizing:border-box}
-button{background:#fff;color:#000;border:0;padding:10px;border-radius:6px;font-weight:600;cursor:pointer}
+input,select,textarea{width:100%;background:#18181b;border:1px solid #27272a;color:#fff;padding:9px;border-radius:6px;box-sizing:border-box}
+button{background:#fff;color:#000;border:0;padding:11px;border-radius:6px;font-weight:600;cursor:pointer}
+button:disabled{opacity:0.4}
 canvas{width:100%;aspect-ratio:16/9;background:#000;border:1px solid #27272a;border-radius:6px}
 </style>
 </head>
 <body>
-<div id="lk" style="position:fixed;inset:0;background:#09090b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:9">
-<h3>The Mandalore Studio</h3>
-<div><input type="password" id="pw" placeholder="Code..." style="width:180px"> <button onclick="if(pw.value==='Mandalore#Studio-2026!'){localStorage.setItem('ok','1');lk.remove()}else alert('Faux')">Entrer</button></div>
-</div>
-<script>if(localStorage.getItem('ok')==='1')lk.remove()</script>
-
 <div class="w">
-<h2>The Mandalore Studio</h2>
-<div class="g">
-<input type="password" id="k" placeholder="Clé OpenRouter (sk-or-v1-...)">
-<select id="st"><option value="ink-wash">Ink Wash</option><option value="anime">Anime</option><option value="ukiyoe">Ukiyo-e</option><option value="hd-2d">HD-2D</option><option value="cyberpunk-neon">Cyberpunk Neon</option></select>
-</div>
-<textarea id="pr" rows="3">Une scène d'action japonaise de 30 secondes à l'encre Sumi-e.</textarea>
-<button id="go">Générer & Enregistrer (30s)</button>
-<div id="msg" style="font-size:13px;color:#a1a1aa">Prêt.</div>
-<canvas id="cv" width="1280" height="720"></canvas>
-<a id="dl" style="display:none;color:#10b981;font-weight:bold">Télécharger la vidéo</a>
+  <div>
+    <h2 style="margin:0">The Mandalore Studio</h2>
+    <p style="margin:4px 0 0;font-size:13px;color:#a1a1aa">Studio d'animation 2D et de développement logiciel propulsé par le code et l'IA</p>
+  </div>
+  <div class="g">
+    <input type="password" id="k" placeholder="Clé OpenRouter (sk-or-v1-...)">
+    <select id="st">
+      <option value="ink-wash">Ink Wash (Lavis d'encre)</option>
+      <option value="anime">Anime (Animation japonaise)</option>
+      <option value="ukiyoe">Ukiyo-e (Estampe)</option>
+      <option value="hd-2d">HD-2D</option>
+      <option value="blueprint">Blueprint</option>
+      <option value="watercolor">Watercolor</option>
+      <option value="cyberpunk-neon">Cyberpunk Neon</option>
+    </select>
+  </div>
+  <input type="file" id="imgs" accept="image/*" multiple style="font-size:12px;color:#a1a1aa">
+  <textarea id="pr" rows="3">Une scène d'action japonaise de 30 secondes à l'encre Sumi-e.</textarea>
+  <button id="go">Générer & Enregistrer (30s)</button>
+  <div id="msg" style="font-size:13px;color:#a1a1aa">Prêt.</div>
+  <canvas id="cv" width="1280" height="720"></canvas>
+  <a id="dl" style="display:none;color:#10b981;font-weight:bold">Télécharger la vidéo (30s)</a>
 </div>
 
 <script>
-k.value=localStorage.getItem('k')||'';k.oninput=()=>localStorage.setItem('k',k.value.trim());
-go.onclick=async()=>{
-  if(!k.value||!pr.value)return alert('Clé et prompt requis');
-  go.disabled=true;dl.style.display='none';msg.textContent='Génération en cours...';
-  try{
-    const r=await fetch('https://openrouter.ai',{method:'POST',headers:{'Authorization':'Bearer '+k.value.trim(),'Content-Type':'application/json'},body:JSON.stringify({model:'deepseek/deepseek-chat-v3-0324:free',messages:[{role:'system',content:'Écris UNIQUEMENT le corps JS (sans backticks ni function) pour animer 30s sur ctx (1280x720), t (0..30). Peins le fond d abord. Style: '+st.value},{role:'user',content:pr.value}]})});
-    const d=await r.json();if(d.error)throw new Error(d.error.message);
-    const code=d.choices[0].message.content.replace(/```[a-z]*|```/gi,'').trim();
-    const fn=new Function('ctx','t',code),ctx=cv.getContext('2d'),sc=ctx.scale.bind(ctx);
-    ctx.scale=(x,y)=>sc(x,y===undefined?x:y);
-    const rec=new MediaRecorder(cv.captureStream(30)),ch=[];
-    rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
-    rec.onstop=()=>{dl.href=URL.createObjectURL(new Blob(ch,{type:'video/webm'}));dl.download='mandalore-30s.webm';dl.style.display='block';msg.textContent='Terminé !';go.disabled=false};
-    rec.start();msg.textContent='Enregistrement (30s)...';
-    const t0=performance.now();
-    (function loop(now){const t=Math.min((now-t0)/1000,30);ctx.save();try{fn(ctx,t)}catch(e){}ctx.restore();if(t<30)requestAnimationFrame(loop);else rec.stop()})(t0);
-  }catch(e){msg.textContent='Erreur : '+e.message;go.disabled=false}
+const URL_OR = "https://openrouter.ai" + "/api/v1/chat/completions";
+const URL_GH = "https://githubusercontent.com" + "lemomo-ai/lemo-opuscar/main/";
+let listImgs = [];
+
+k.value = localStorage.getItem('k') || '';
+k.oninput = () => localStorage.setItem('k', k.value.trim());
+
+imgs.onchange = async (e) => {
+  listImgs = [];
+  for (const f of e.target.files) {
+    const im = new Image(); im.src = URL.createObjectURL(f); await im.decode(); listImgs.push(im);
+  }
+  msg.textContent = listImgs.length + ' image(s) prête(s).';
+};
+
+go.onclick = async () => {
+  if (!k.value.trim() || !pr.value.trim()) return alert('Clé OpenRouter et prompt requis !');
+  go.disabled = true; dl.style.display = 'none'; msg.textContent = 'Génération en cours...';
+  try {
+    let styleDoc = 'Style : ' + st.value;
+    try { const r = await fetch(URL_GH + 'styles/' + st.value + '/STYLE.md'); if (r.ok) styleDoc = (await r.text()).slice(0, 1800); } catch {}
+    const sys = 'Tu es réalisateur HTML5 Canvas 2D. Écris UNIQUEMENT le corps JS (sans function ni backticks) pour animer 30s sur ctx (1280x720), t (0..30), images (len=' + listImgs.length + '). Peins tout le fond d abord. ' + styleDoc;
+    const r = await fetch(URL_OR, {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + k.value.trim(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'deepseek/deepseek-chat-v3-0324:free', messages: [{ role: 'system', content: sys }, { role: 'user', content: pr.value }] })
+    });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error.message || JSON.stringify(d.error));
+    let code = d.choices[0].message.content.replace(/```[a-z]*|```/gi, '').trim();
+    const fn = new Function('ctx', 't', 'images', code);
+    const ctx = cv.getContext('2d'), sc = ctx.scale.bind(ctx);
+    ctx.scale = (x, y) => sc(x, y === undefined ? x : y);
+
+    const rec = new MediaRecorder(cv.captureStream(30)), ch = [];
+    rec.ondataavailable = e => e.data.size && ch.push(e.data);
+    rec.onstop = () => {
+      dl.href = URL.createObjectURL(new Blob(ch, { type: 'video/webm' }));
+      dl.download = 'mandalore-30s.webm';
+      dl.style.display = 'block';
+      msg.textContent = 'Terminé !';
+      go.disabled = false;
+    };
+    rec.start(); msg.textContent = 'Enregistrement (30s)...';
+    const t0 = performance.now();
+    (function loop(now) {
+      const t = Math.min((now - t0) / 1000, 30);
+      ctx.save();
+      try { fn(ctx, t, listImgs); } catch (e) { ctx.fillStyle='#111'; ctx.fillRect(0,0,1280,720); ctx.fillStyle='#f87171'; ctx.fillText(e.message,30,60); }
+      ctx.restore();
+      if (t < 30) requestAnimationFrame(loop); else rec.stop();
+    })(t0);
+  } catch (e) {
+    msg.textContent = 'Erreur : ' + e.message;
+    go.disabled = false;
+  }
 };
 </script>
 </body>
