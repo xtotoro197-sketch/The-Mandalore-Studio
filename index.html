@@ -19,7 +19,7 @@ canvas{width:100%;aspect-ratio:16/9;background:#000;border:1px solid #27272a;bor
     <p style="margin:4px 0 0;font-size:13px;color:#a1a1aa">Studio d'animation 2D et de développement logiciel propulsé par le code et l'IA</p>
   </div>
   <div class="g">
-    <input type="password" id="k" placeholder="Clé OpenRouter (sk-or-v1-...)">
+    <input type="password" id="k" autocomplete="off" placeholder="Clé OpenRouter (non enregistrée)">
     <select id="st">
       <option value="ink-wash">Ink Wash</option>
       <option value="anime">Anime</option>
@@ -33,20 +33,17 @@ canvas{width:100%;aspect-ratio:16/9;background:#000;border:1px solid #27272a;bor
   <input type="file" id="imgs" accept="image/*" multiple style="font-size:12px;color:#a1a1aa">
   <textarea id="pr" rows="3">Plongée dans les nuages vers une vallée où volent des grues, puis course rapide d'un samouraï bondissant de toit en toit sous la pluie avec son écharpe rouge flottante, apparition d'un dragon d'encre au-dessus d'un torrent, et zoom arrière final vers un cerisier en fleurs face au soleil levant avec un sceau rouge.</textarea>
   <button id="go">Générer & Enregistrer (30s)</button>
-  <div id="msg" style="font-size:13px;color:#a1a1aa">Prêt.</div>
+  <div id="msg" style="font-size:13px;color:#a1a1aa">Chargement des styles...</div>
   <canvas id="cv" width="1280" height="720"></canvas>
   <a id="dl" style="display:none;color:#10b981;font-weight:bold">Télécharger la vidéo (30s)</a>
 </div>
 
 <script>
-const URL_OR = "https://openrouter.ai" + "/api/v1/chat/completions";
-const URL_GH = "https://githubusercontent.com" + "lemomo-ai/lemo-opuscar/main/";
+localStorage.removeItem('k');
+const URL_OR = "https://" + "openrouter.ai/api/v1/chat/completions";
+const URL_GH = "https://" + "https://githubusercontent.com";
 let listImgs = [];
 
-k.value = localStorage.getItem('k') || '';
-k.oninput = () => localStorage.setItem('k', k.value.trim());
-
-// Charger automatiquement les 99 styles depuis GitHub
 fetch(URL_GH + 'README.md').then(r => r.text()).then(md => {
   const rx = /cards\/([a-z0-9-]+)-poster\.webp/gi;
   const seen = new Set(Array.from(st.options).map(o => o.value));
@@ -60,8 +57,8 @@ fetch(URL_GH + 'README.md').then(r => r.text()).then(md => {
       st.appendChild(opt);
     }
   }
-  msg.textContent = 'Prêt (' + seen.size + ' styles chargés).';
-}).catch(() => {});
+  msg.textContent = 'Prêt (' + seen.size + ' styles disponibles).';
+}).catch(() => { msg.textContent = 'Prêt.'; });
 
 imgs.onchange = async (e) => {
   listImgs = [];
