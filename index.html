@@ -21,9 +21,9 @@ canvas{width:100%;aspect-ratio:16/9;background:#000;border:1px solid #27272a;bor
   <div class="g">
     <input type="password" id="k" placeholder="Clé OpenRouter (sk-or-v1-...)">
     <select id="st">
-      <option value="ink-wash">Ink Wash (Lavis d'encre)</option>
-      <option value="anime">Anime (Animation japonaise)</option>
-      <option value="ukiyoe">Ukiyo-e (Estampe)</option>
+      <option value="ink-wash">Ink Wash</option>
+      <option value="anime">Anime</option>
+      <option value="ukiyoe">Ukiyo-e</option>
       <option value="hd-2d">HD-2D</option>
       <option value="blueprint">Blueprint</option>
       <option value="watercolor">Watercolor</option>
@@ -31,7 +31,7 @@ canvas{width:100%;aspect-ratio:16/9;background:#000;border:1px solid #27272a;bor
     </select>
   </div>
   <input type="file" id="imgs" accept="image/*" multiple style="font-size:12px;color:#a1a1aa">
-  <textarea id="pr" rows="3">Une scène d'action japonaise de 30 secondes à l'encre Sumi-e.</textarea>
+  <textarea id="pr" rows="3">Plongée dans les nuages vers une vallée où volent des grues, puis course rapide d'un samouraï bondissant de toit en toit sous la pluie avec son écharpe rouge flottante, apparition d'un dragon d'encre au-dessus d'un torrent, et zoom arrière final vers un cerisier en fleurs face au soleil levant avec un sceau rouge.</textarea>
   <button id="go">Générer & Enregistrer (30s)</button>
   <div id="msg" style="font-size:13px;color:#a1a1aa">Prêt.</div>
   <canvas id="cv" width="1280" height="720"></canvas>
@@ -45,6 +45,23 @@ let listImgs = [];
 
 k.value = localStorage.getItem('k') || '';
 k.oninput = () => localStorage.setItem('k', k.value.trim());
+
+// Charger automatiquement les 99 styles depuis GitHub
+fetch(URL_GH + 'README.md').then(r => r.text()).then(md => {
+  const rx = /cards\/([a-z0-9-]+)-poster\.webp/gi;
+  const seen = new Set(Array.from(st.options).map(o => o.value));
+  let m;
+  while ((m = rx.exec(md)) !== null) {
+    if (!seen.has(m[1])) {
+      seen.add(m[1]);
+      const opt = document.createElement('option');
+      opt.value = m[1];
+      opt.textContent = m[1].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+      st.appendChild(opt);
+    }
+  }
+  msg.textContent = 'Prêt (' + seen.size + ' styles chargés).';
+}).catch(() => {});
 
 imgs.onchange = async (e) => {
   listImgs = [];
@@ -64,7 +81,7 @@ go.onclick = async () => {
     const r = await fetch(URL_OR, {
       method: 'POST',
       headers: { 'Authorization': 'Bearer ' + k.value.trim(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'deepseek/deepseek-chat-v3-0324:free', messages: [{ role: 'system', content: sys }, { role: 'user', content: pr.value }] })
+      body: JSON.stringify({ model: 'openrouter/free', messages: [{ role: 'system', content: sys }, { role: 'user', content: pr.value }] })
     });
     const d = await r.json();
     if (d.error) throw new Error(d.error.message || JSON.stringify(d.error));
