@@ -71,17 +71,34 @@ imgs.onchange = async (e) => {
 
 go.onclick = async () => {
   if (!k.value.trim() || !pr.value.trim()) return alert("Clé OpenRouter et prompt requis !");
-  go.disabled = true; dl.style.display = "none"; msg.textContent = "Génération en cours...";
+  go.disabled = true; dl.style.display = "none"; msg.textContent = "Lecture des règles Lemo-Opuscar (DIRECTOR, TECHNIQUE, STYLE)...";
   try {
-    let styleDoc = "Style : " + st.value;
-    try { const r = await fetch(URL_RAW + "styles/" + st.value + "/STYLE.md"); if (r.ok) styleDoc = (await r.text()).slice(0, 1800); } catch {}
-    const sys = "Tu es réalisateur HTML5 Canvas 2D. Écris UNIQUEMENT les instructions JS valides (sans function, sans backticks, et NE DÉCLARE PAS ctx ni canvas) pour animer 30s sur ctx (1280x720), t (0..30), images (len=" + listImgs.length + "). Peins tout le fond d abord. " + styleDoc;
+    let styleDoc = "", directorDoc = "", techDoc = "";
+    await Promise.all([
+      fetch(URL_RAW + "styles/" + st.value + "/STYLE.md").then(r => r.ok ? r.text() : "").then(t => styleDoc = t).catch(() => {}),
+      fetch(URL_RAW + "DIRECTOR.md").then(r => r.ok ? r.text() : "").then(t => directorDoc = t.slice(0, 2500)).catch(() => {}),
+      fetch(URL_RAW + "TECHNIQUE.md").then(r => r.ok ? r.text() : "").then(t => techDoc = t.slice(0, 2500)).catch(() => {})
+    ]);
+
+    msg.textContent = "Réalisation du film de 30s en cours...";
+    const sys = "Tu es le réalisateur codeur du dépôt GitHub lemomo-ai/lemo-opuscar.\n" +
+      "MISSION : Écris UNIQUEMENT le corps d'une fonction JavaScript appelée à chaque frame (30 fps) pour rendre un court-métrage animé de 30 secondes sur un canvas HTML5 1280x720.\n" +
+      "PARAMÈTRES REÇUS : ctx (CanvasRenderingContext2D 1280x720), t (temps exact en secondes de 0.0 à 30.0), images (tableau de " + listImgs.length + " HTMLImageElement).\n" +
+      "RÈGLES IMPÉRATIVES D'ANIMATION :\n" +
+      "1. JAMAIS D'IMAGE FIXE : Chaque élément (caméra, zoom, travelling, parallaxe, personnages, nuages, particules, lumières) DOIT être animé en continu en fonction de 't' (utilise Math.sin, Math.cos, interpolations fluides / easing, découpage en 4 actes : 0-7s, 7-15s, 15-23s, 23-30s).\n" +
+      "2. QUALITÉ VISUELLE : Superpose plusieurs plans (arrière-plan texturé, plans intermédiaires en parallaxe, sujet articulé détaillé, premier plan, effets atmosphériques et grain).\n" +
+      "3. Si images.length > 0, intègre et anime toutes les images avec ctx.drawImage().\n" +
+      "4. SYNTAXE : Écris uniquement les instructions JS internes (pas de 'function', pas de backticks ```, ne redéclare JAMAIS 'ctx' ni 'canvas').\n\n" +
+      "=== GUIDE DE RÉALISATION (DIRECTOR.md) ===\n" + directorDoc + "\n\n" +
+      "=== GUIDE TECHNIQUE (TECHNIQUE.md) ===\n" + techDoc + "\n\n" +
+      "=== STYLE OBLIGATOIRE (" + st.value + "/STYLE.md) ===\n" + styleDoc.slice(0, 4500);
+
     const r = await fetch(URL_OR, {
       method: "POST",
       headers: { "Authorization": "Bearer " + k.value.trim(), "Content-Type": "application/json" },
       body: JSON.stringify({
         model: "openrouter/free",
-        temperature: 0.4,
+        temperature: 0.5,
         max_tokens: 16000,
         reasoning: { exclude: true },
         messages: [{ role: "system", content: sys }, { role: "user", content: pr.value }]
@@ -113,15 +130,16 @@ go.onclick = async () => {
     rec.ondataavailable = e => e.data.size && ch.push(e.data);
     rec.onstop = () => {
       dl.href = URL.createObjectURL(new Blob(ch, { type: "video/webm" }));
-      dl.download = "mandalore-30s.webm";
+      dl.download = "mandalore-" + st.value + "-30s.webm";
       dl.style.display = "block";
       msg.textContent = "Terminé !";
       go.disabled = false;
     };
-    rec.start(); msg.textContent = "Enregistrement (30s)...";
+    rec.start();
     const t0 = performance.now();
     (function loop(now) {
       const t = Math.min((now - t0) / 1000, 30);
+      msg.textContent = "Enregistrement en cours : " + t.toFixed(1) + "s / 30.0s";
       ctx.save();
       try { fn(ctx, t, listImgs); } catch (e) { ctx.fillStyle="#111"; ctx.fillRect(0,0,1280,720); ctx.fillStyle="#f87171"; ctx.fillText(e.message,30,60); }
       ctx.restore();
