@@ -11,7 +11,7 @@ button{background:#fff;color:#000;border:0;padding:11px;border-radius:6px;font-w
 button:disabled{opacity:0.35;cursor:not-allowed}
 .sec{background:#27272a;color:#fff}
 .bar{display:flex;gap:10px;align-items:center}
-canvas{width:100%;aspect-ratio:16/9;background:#000;border:1px solid #27272a;border-radius:6px}
+canvas{width:100%;aspect-ratio:16/9;background:#090d16;border:1px solid #27272a;border-radius:6px}
 @media(max-width:700px){.g{grid-template-columns:1fr}}
 </style>
 </head>
@@ -23,22 +23,39 @@ canvas{width:100%;aspect-ratio:16/9;background:#000;border:1px solid #27272a;bor
   </div>
   <div class="g">
     <input type="password" id="k" autocomplete="off" placeholder="Clé OpenRouter (sk-or-v1-...)">
-    <select id="st"></select>
+    <select id="st">
+      <option value="anime">Anime (Animation japonaise)</option>
+      <option value="ink-wash">Ink Wash (Lavis d'encre)</option>
+      <option value="ukiyoe">Ukiyo-e (Estampe)</option>
+      <option value="hd-2d">HD-2D</option>
+      <option value="blueprint">Blueprint</option>
+      <option value="paper-popup">Paper Popup</option>
+      <option value="sketchnote">Sketchnote</option>
+      <option value="spy-titles">Spy Titles</option>
+      <option value="one-line">One Line</option>
+      <option value="iso-infographic">Iso Infographic</option>
+      <option value="watercolor">Watercolor</option>
+      <option value="whiteboard">Whiteboard</option>
+      <option value="retro-terminal">Retro Terminal</option>
+      <option value="pixel-art">Pixel Art</option>
+      <option value="cyberpunk-neon">Cyberpunk Neon</option>
+      <option value="comic-book">Comic Book</option>
+    </select>
     <select id="md">
-      <option value="openrouter/free">openrouter/free (Auto 100% Gratuit)</option>
+      <option value="openrouter/free">openrouter/free (Auto Gratuit)</option>
     </select>
   </div>
   <input type="file" id="imgs" accept="image/*" multiple style="font-size:12px;color:#a1a1aa">
-  <textarea id="pr" rows="3">Plongée dans les nuages vers une vallée où volent des grues, puis course rapide d'un samouraï bondissant de toit en toit sous la pluie avec son écharpe rouge flottante, apparition d'un dragon d'encre au-dessus d'un torrent, et zoom arrière final vers un cerisier en fleurs face au soleil levant avec un sceau rouge.</textarea>
-  <button id="go">1. Générer l'animation (sans lecture auto)</button>
+  <textarea id="pr" rows="3">Un samouraï solitaire debout sur le toit d'un temple la nuit sous une pleine lune géante, avec des pétales de cerisier roses qui tourbillonnent dans le vent et une brume lumineuse qui défile.</textarea>
+  <button id="go">1. Générer l'animation (30s)</button>
   <div id="msg" style="font-size:13px;color:#a1a1aa">Prêt.</div>
   <canvas id="cv" width="1280" height="720"></canvas>
   <div class="bar">
-    <button id="playBtn" class="sec" disabled style="flex:1">2. Lire l'animation (0s - 30s)</button>
-    <button id="recBtn" class="sec" disabled style="flex:1">3. Exporter la vidéo (.webm)</button>
+    <button id="playBtn" class="sec" disabled style="flex:1">2. Lire la vidéo (0s - 30s)</button>
+    <button id="recBtn" class="sec" disabled style="flex:1">3. Exporter (.webm)</button>
     <span id="tm" style="font-family:monospace;font-size:13px;color:#a1a1aa">00.0s / 30.0s</span>
   </div>
-  <a id="dl" style="display:none;color:#10b981;font-weight:bold">Télécharger le fichier vidéo</a>
+  <a id="dl" style="display:none;color:#10b981;font-weight:bold">Télécharger la vidéo (30s)</a>
 </div>
 
 <script>
@@ -48,47 +65,20 @@ const URL_OR = H + "openrouter" + ".ai/api/v1/chat/completions";
 const URL_MODELS = H + "openrouter" + ".ai/api/v1/models";
 const URL_RAW = H + "raw.githubusercontent" + ".com/lemomo-ai/lemo-opuscar/main/";
 
-const ALL_STYLES = [
-  "ink-wash","anime","ukiyoe","hd-2d","cel-anime-80s","ghibli-pastel","cyberpunk-neon","blueprint",
-  "paper-popup","watercolor","sketchnote","spy-titles","one-line","iso-infographic","text-flash-cuts",
-  "whiteboard","retro-terminal","pixel-art","chalkboard","comic-book","claymation","origami",
-  "stained-glass","risograph","neon-tubes","art-deco","bauhaus","constructivism","cubism","expressionism",
-  "fauvism","futurism","impressionism","minimalism","pop-art","surrealism","vaporwave","synthwave",
-  "steampunk","dieselpunk","solarpunk","gothic-cathedral","renaissance-fresco","baroque-chiaroscuro",
-  "rococo","victorian-engraving","woodcut-print","linocut","etching","charcoal-sketch","pastel-chalk",
-  "gouache","oil-impasto","pointillism","stained-wood","mosaic-tiles","kintsugi","sumi-calligraphy",
-  "origami-fold","papercut-shadow","shadow-puppet","noir-detective","silent-film","vhs-glitch",
-  "crt-oscilloscope","wireframe-3d","low-poly","isometric-voxel","ascii-matrix","circuit-board",
-  "hologram-hud","sonar-radar","thermal-vision","xray-scan","botanical-atlas","anatomical-plate",
-  "astronomy-chart","medieval-tapestry","illuminated-manuscript","egyptian-papyrus","greek-pottery",
-  "mayan-codex","aztec-stone","celtic-knotwork","nordic-runes","tibetan-thangka","persian-miniature",
-  "indian-mandala","african-mudcloth","aboriginal-dot","graffiti-street","stencil-banksy","sticker-bomb",
-  "zine-collage","duotone-editorial","swiss-typography","brutalist-web","kinetic-type","sand-animation"
-];
-
-ALL_STYLES.forEach(s => {
-  const o = document.createElement("option");
-  o.value = s;
-  o.textContent = s.replace(/-/g, " ").toUpperCase();
-  st.appendChild(o);
-});
-
 fetch(URL_MODELS).then(r => r.json()).then(res => {
   const list = (res && res.data) || [];
-  let count = 0;
+  let n = 0;
   list.forEach(m => {
     if (m.pricing && String(m.pricing.prompt) === "0" && String(m.pricing.completion) === "0" && m.id !== "openrouter/free") {
       const o = document.createElement("option");
       o.value = m.id;
       o.textContent = (m.name || m.id) + " (Gratuit)";
       md.appendChild(o);
-      count++;
+      n++;
     }
   });
-  msg.textContent = "Prêt (" + ALL_STYLES.length + " styles · " + (count + 1) + " modèles gratuits).";
-}).catch(() => {
-  msg.textContent = "Prêt (" + ALL_STYLES.length + " styles chargés).";
-});
+  msg.textContent = "Prêt (" + (n + 1) + " modèles gratuits disponibles).";
+}).catch(() => {});
 
 let listImgs = new Array();
 let renderFn = null;
@@ -108,9 +98,9 @@ function drawFrame(t) {
   ctx.scale = (x, y) => sc(x, y === undefined ? x : y);
   ctx.save();
   try {
-    if (renderFn) renderFn(ctx, t, listImgs);
+    if (renderFn) renderFn(ctx, t, 30.0, listImgs);
   } catch (e) {
-    ctx.fillStyle = "#111"; ctx.fillRect(0, 0, 1280, 720);
+    ctx.fillStyle = "#090d16"; ctx.fillRect(0, 0, 1280, 720);
     ctx.fillStyle = "#f87171"; ctx.font = "18px sans-serif";
     ctx.fillText("Erreur dessin : " + e.message, 30, 60);
   }
@@ -125,18 +115,18 @@ function startPlayback(record) {
   const ch = new Array();
   if (record) {
     dl.style.display = "none";
-    rec = new MediaRecorder(cv.captureStream(30));
+    rec = new MediaRecorder(cv.captureStream(30), { videoBitsPerSecond: 5000000 });
     rec.ondataavailable = e => { if (e.data.size) ch.push(e.data); };
     rec.onstop = () => {
       dl.href = URL.createObjectURL(new Blob(ch, { type: "video/webm" }));
-      dl.download = "mandalore-" + st.value + "-30s.webm";
+      dl.download = "opuscar-30s.webm";
       dl.style.display = "block";
-      msg.textContent = "Vidéo prête au téléchargement !";
+      msg.textContent = "Terminé !";
       playBtn.disabled = false;
       recBtn.disabled = false;
     };
     rec.start();
-    msg.textContent = "Enregistrement en cours (reste sur cet onglet 30s)...";
+    msg.textContent = "Enregistrement (30s)...";
     playBtn.disabled = true;
     recBtn.disabled = true;
   } else {
@@ -144,9 +134,9 @@ function startPlayback(record) {
   }
   const t0 = performance.now();
   function loop(now) {
-    const t = Math.min((now - t0) / 1000, 30);
+    const t = Math.min((now - t0) / 1000, 30.0);
     drawFrame(t);
-    if (t < 30) {
+    if (t < 30.0) {
       animId = requestAnimationFrame(loop);
     } else {
       if (rec && rec.state !== "inactive") rec.stop();
@@ -163,39 +153,70 @@ go.onclick = async () => {
   if (!k.value.trim() || !pr.value.trim()) return alert("Clé OpenRouter et prompt requis !");
   if (animId) cancelAnimationFrame(animId);
   go.disabled = true; playBtn.disabled = true; recBtn.disabled = true; dl.style.display = "none";
-  msg.textContent = "Création du code d'animation (patiente)...";
+  msg.textContent = "Génération de l'animation 30s en cours...";
   try {
-    let styleDoc = "";
-    try { const r = await fetch(URL_RAW + "styles/" + st.value + "/STYLE.md"); if (r.ok) styleDoc = await r.text(); } catch {}
+    let styleInstructions = "Style artistique Lemo-Opuscar : " + st.value;
+    try {
+      const r = await fetch(URL_RAW + "styles/" + st.value + "/STYLE.md");
+      if (r.ok) styleInstructions = await r.text();
+    } catch {}
 
-    const sys = "Tu es un directeur artistique et développeur créatif expert en HTML5 Canvas 2D (dépôt lemomo-ai/lemo-opuscar).\n" +
-      "Écris UNIQUEMENT le corps JS d'une fonction de rendu appelée à 30 fps pour un film de 30s (1280x720).\n" +
-      "PARAMÈTRES : ctx (1280x720), t (secondes 0.0 à 30.0), images (tableau de " + listImgs.length + " HTMLImageElement).\n" +
-      "RÈGLES STRICTES :\n" +
-      "- INTERDICTION D'UTILISER DES BONSHOMMES BÂTONS (STICKMEN) OU DES FORMES GÉOMÉTRIQUES SIMPLES.\n" +
-      "- Dessine des silhouettes artistiques riches avec courbes de Bézier (bezierCurveTo, quadraticCurveTo), dégradés linéaires/radiaux, ombres portées, textures, lavis transparents (globalAlpha), couches de parallaxe et mouvements de caméra (ctx.translate, ctx.scale en fonction de t).\n" +
-      "- Découpe les 30s en 4 actes fluides (0-7s, 7-15s, 15-23s, 23-30s) où tout bouge continuellement avec 't'.\n" +
-      "- Écris uniquement les instructions JS internes (sans 'function', sans backticks, ne redéclare pas 'ctx' ni 'canvas').\n" +
-      (styleDoc ? "\n=== STYLE (" + st.value + ") ===\n" + styleDoc.slice(0, 4500) : "\n=== STYLE ===\n" + st.value);
+    // Prompt système identique à celui de ton script Colab qui a produit la vidéo
+    const sys = "Tu es un réalisateur expert en HTML5 Canvas 2D (Lemo-Opuscar).\n" +
+      "Écris UNIQUEMENT les instructions JavaScript qui dessinent une animation riche de 30s sur un canvas 1280x720.\n" +
+      "VARIABLES DISPONIBLES : ctx (2D 1280x720), t (secondes de 0.0 à 30.0), duration (30.0), images (Array HTMLImageElement, longueur=" + listImgs.length + ").\n" +
+      "RÈGLES :\n" +
+      "1. Pas de function ... {} autour, pas de backticks, et ne redéclare pas ctx ni canvas.\n" +
+      "2. Peins toujours tout le fond (1280x720) en premier avec des dégradés atmosphériques riches selon le style '" + st.value + "'.\n" +
+      "3. Anime des éléments complexes, décors en parallaxe, lumières (shadowBlur / radialGradient), dizaines de particules déterministes basées sur 't' (sans état aléatoire instable entre frames) et mouvements de caméra fluides sur 30 secondes. Si images.length > 0, affiche et anime toutes les images avec ctx.drawImage().\n" +
+      "4. Direction artistique (" + st.value + ") : " + styleInstructions.slice(0, 2200);
 
     const r = await fetch(URL_OR, {
       method: "POST",
       headers: { "Authorization": "Bearer " + k.value.trim(), "Content-Type": "application/json" },
       body: JSON.stringify({
         model: md.value,
-        temperature: 0.45,
         max_tokens: 16000,
-        messages: [{ role: "system", content: sys }, { role: "user", content: pr.value }]
+        messages: [
+          { role: "system", content: sys },
+          { role: "user", content: "Scénario : " + pr.value + ". Images : " + listImgs.length + "." }
+        ]
       })
     });
     const d = await r.json();
     if (d.error) throw new Error(d.error.message || JSON.stringify(d.error));
     const choice = d.choices && d.choices[0];
     const rawText = choice && choice.message && (choice.message.content || choice.message.reasoning);
-    if (!rawText) throw new Error("Réponse vide du modèle, choisis un autre modèle gratuit dans la liste.");
+    if (!rawText) throw new Error("Réponse vide du modèle, choisis un autre modèle gratuit.");
 
     let code = rawText.split("```").join("").trim();
     if (code.startsWith("javascript")) code = code.slice(10).trim();
     if (code.startsWith("js")) code = code.slice(2).trim();
     const firstBrace = code.indexOf("{");
     const lastBrace = code.lastIndexOf("}");
+    if (code.startsWith("function") && firstBrace !== -1 && lastBrace > firstBrace) {
+      code = code.slice(firstBrace + 1, lastBrace);
+    }
+    code = code.split("const ctx").join("const _c").split("let ctx").join("let _c").split("var ctx").join("var _c");
+    code = code.split("const canvas").join("const _cv").split("let canvas").join("let _cv").split("var canvas").join("var _cv");
+    code = "const canvas = ctx.canvas, width = 1280, height = 720;\n" + code;
+
+    try {
+      renderFn = new Function("ctx", "t", "duration", "images", code);
+    } catch (syntaxErr) {
+      throw new Error("Code incomplet (" + syntaxErr.message + "). Relance ou change de modèle gratuit.");
+    }
+
+    drawFrame(1.0);
+    playBtn.disabled = false;
+    recBtn.disabled = false;
+    msg.textContent = "Animation prête ! Clique sur « 2. Lire la vidéo » pour regarder.";
+  } catch (e) {
+    msg.textContent = "Erreur : " + e.message;
+  } finally {
+    go.disabled = false;
+  }
+};
+</script>
+</body>
+</html>
