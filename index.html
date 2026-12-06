@@ -19,7 +19,7 @@ canvas{width:100%;aspect-ratio:16/9;background:#000;border:1px solid #27272a;bor
     <p style="margin:4px 0 0;font-size:13px;color:#a1a1aa">Studio d'animation 2D et de développement logiciel propulsé par le code et l'IA</p>
   </div>
   <div class="g">
-    <input type="password" id="k" autocomplete="off" placeholder="Clé OpenRouter (non enregistrée)">
+    <input type="password" id="k" autocomplete="off" placeholder="Clé OpenRouter (sk-or-v1-...)">
     <select id="st">
       <option value="ink-wash">Ink Wash</option>
       <option value="anime">Anime</option>
@@ -33,93 +33,88 @@ canvas{width:100%;aspect-ratio:16/9;background:#000;border:1px solid #27272a;bor
   <input type="file" id="imgs" accept="image/*" multiple style="font-size:12px;color:#a1a1aa">
   <textarea id="pr" rows="3">Plongée dans les nuages vers une vallée où volent des grues, puis course rapide d'un samouraï bondissant de toit en toit sous la pluie avec son écharpe rouge flottante, apparition d'un dragon d'encre au-dessus d'un torrent, et zoom arrière final vers un cerisier en fleurs face au soleil levant avec un sceau rouge.</textarea>
   <button id="go">Générer & Enregistrer (30s)</button>
-  <div id="msg" style="font-size:13px;color:#a1a1aa">Chargement des styles...</div>
+  <div id="msg" style="font-size:13px;color:#a1a1aa">Prêt.</div>
   <canvas id="cv" width="1280" height="720"></canvas>
   <a id="dl" style="display:none;color:#10b981;font-weight:bold">Télécharger la vidéo (30s)</a>
 </div>
 
 <script>
 localStorage.removeItem('k');
-const URL_OR = "https://" + "openrouter.ai/api/v1/chat/completions";
-const URL_GH = "https://" + "https://githubusercontent.com";
-let listImgs = [];
-  
-fetch("https://github.com")
-  .then(r => r.json())
-  .then(items => {
-    const seen = new Set(Array.from(st.options).map(o => o.value));
-    items.filter(x => x.type === "dir").forEach(dir => {
-      if (!seen.has(dir.name)) {
-        seen.add(dir.name);
-        const opt = document.createElement("option");
-        opt.value = dir.name;
-        opt.textContent = dir.name.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
-        st.appendChild(opt);
-      }
-    });
-    msg.textContent = "Prêt (" + seen.size + " styles chargés).";
-  }).catch(() => { msg.textContent = "Prêt."; });
+const H = "https://";
+const URL_OR = H + "openrouter" + ".ai/api/v1/chat/completions";
+const URL_API = H + "api.github" + ".com/repos/lemomo-ai/lemo-opuscar/contents/styles";
+const URL_RAW = H + "raw.githubusercontent" + ".com/lemomo-ai/lemo-opuscar/main/styles/";
+let listImgs = new Array();
 
-
+fetch(URL_API).then(r => r.json()).then(items => {
+  if (!Array.isArray(items)) return;
+  const seen = new Set(Array.from(st.options).map(o => o.value));
+  items.filter(x => x.type === "dir").forEach(dir => {
+    if (!seen.has(dir.name)) {
+      seen.add(dir.name);
+      const opt = document.createElement("option");
+      opt.value = dir.name;
+      opt.textContent = dir.name.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+      st.appendChild(opt);
     }
-  }
-  msg.textContent = 'Prêt (' + seen.size + ' styles disponibles).';
-}).catch(() => { msg.textContent = 'Prêt.'; });
+  });
+  msg.textContent = "Prêt (" + seen.size + " styles chargés).";
+}).catch(() => { msg.textContent = "Prêt."; });
 
 imgs.onchange = async (e) => {
-  listImgs = [];
+  listImgs = new Array();
   for (const f of e.target.files) {
     const im = new Image(); im.src = URL.createObjectURL(f); await im.decode(); listImgs.push(im);
   }
-  msg.textContent = listImgs.length + ' image(s) prête(s).';
+  msg.textContent = listImgs.length + " image(s) prête(s).";
 };
 
 go.onclick = async () => {
-  if (!k.value.trim() || !pr.value.trim()) return alert('Clé OpenRouter et prompt requis !');
-  go.disabled = true; dl.style.display = 'none'; msg.textContent = 'Génération en cours...';
+  if (!k.value.trim() || !pr.value.trim()) return alert("Clé OpenRouter et prompt requis !");
+  go.disabled = true; dl.style.display = "none"; msg.textContent = "Génération en cours...";
   try {
-    let styleDoc = 'Style : ' + st.value;
-    try { const r = await fetch(URL_GH + 'styles/' + st.value + '/STYLE.md'); if (r.ok) styleDoc = (await r.text()).slice(0, 1800); } catch {}
-    const sys = 'Tu es réalisateur HTML5 Canvas 2D. Écris UNIQUEMENT le corps JS (sans function ni backticks) pour animer 30s sur ctx (1280x720), t (0..30), images (len=' + listImgs.length + '). Peins tout le fond d abord. ' + styleDoc;
+    let styleDoc = "Style : " + st.value;
+    try { const r = await fetch(URL_RAW + st.value + "/STYLE.md"); if (r.ok) styleDoc = (await r.text()).slice(0, 1800); } catch {}
+    const sys = "Tu es réalisateur HTML5 Canvas 2D. Écris UNIQUEMENT le corps JS (sans function ni backticks) pour animer 30s sur ctx (1280x720), t (0..30), images (len=" + listImgs.length + "). Peins tout le fond d abord. " + styleDoc;
     const r = await fetch(URL_OR, {
-      method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + k.value.trim(), 'Content-Type': 'application/json' },
+      method: "POST",
+      headers: { "Authorization": "Bearer " + k.value.trim(), "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: 'openrouter/free',
-        max_tokens: 4000,
+        model: "openrouter/free",
+        max_tokens: 16000,
         reasoning: { exclude: true },
-        messages: [{ role: 'system', content: sys }, { role: 'user', content: pr.value }]
+        messages: [{ role: "system", content: sys }, { role: "user", content: pr.value }]
       })
     });
     const d = await r.json();
     if (d.error) throw new Error(d.error.message || JSON.stringify(d.error));
-    const rawText = d.choices?.[0]?.message?.content;
-    if (!rawText) throw new Error("Réponse vide du modèle gratuit, relance une fois.");
-    let code = rawText.replace(/```[a-z]*|```/gi, '').trim();
-    const fn = new Function('ctx', 't', 'images', code);
-    const ctx = cv.getContext('2d'), sc = ctx.scale.bind(ctx);
+    const rawText = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
+    if (!rawText) throw new Error("Réponse vide, relance une fois.");
+    let code = rawText.replace(/```[a-z]*|```/gi, "").trim();
+    const fn = new Function("ctx", "t", "images", code);
+    const ctx = cv.getContext("2d"), sc = ctx.scale.bind(ctx);
     ctx.scale = (x, y) => sc(x, y === undefined ? x : y);
 
-    const rec = new MediaRecorder(cv.captureStream(30)), ch = [];
+    const rec = new MediaRecorder(cv.captureStream(30)), ch = new Array();
     rec.ondataavailable = e => e.data.size && ch.push(e.data);
     rec.onstop = () => {
-      dl.href = URL.createObjectURL(new Blob(ch, { type: 'video/webm' }));
-      dl.download = 'mandalore-30s.webm';
-      dl.style.display = 'block';
-      msg.textContent = 'Terminé !';
+      dl.href = URL.createObjectURL(new Blob(ch, { type: "video/webm" }));
+      dl.download = "mandalore-30s.webm";
+      dl.style.display = "block";
+      msg.textContent = "Terminé !";
       go.disabled = false;
     };
-    rec.start(); msg.textContent = 'Enregistrement (30s)...';
+    rec.start(); msg.textContent = "Enregistrement (30s)...";
     const t0 = performance.now();
     (function loop(now) {
       const t = Math.min((now - t0) / 1000, 30);
       ctx.save();
-      try { fn(ctx, t, listImgs); } catch (e) { ctx.fillStyle='#111'; ctx.fillRect(0,0,1280,720); ctx.fillStyle='#f87171'; ctx.fillText(e.message,30,60); }
+      try { fn(ctx, t, listImgs); } catch (e) { ctx.fillStyle="#111"; ctx.fillRect(0,0,1280,720); ctx.fillStyle="#f87171"; ctx.fillText(e.message,30,60); }
       ctx.restore();
       if (t < 30) requestAnimationFrame(loop); else rec.stop();
     })(t0);
   } catch (e) {
-    msg.textContent = 'Erreur : ' + e.message;
+    msg.textContent = "Erreur : " + e.message;
     go.disabled = false;
   }
 };
