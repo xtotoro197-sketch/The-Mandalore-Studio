@@ -1,30 +1,64 @@
   <script>
-    const REPO_OWNER = "lemomo-ai", REPO_NAME = "lemo-opuscar", STORE_KEY = "mandalore_anims_v1";
-    let loadedImages = [], currentRenderFn = null, animId = null;
+    const REPO_OWNER = "lemomo-ai";
+    const REPO_NAME = "lemo-opuscar";
+    const STORE_KEY = "mandalore_anims_v1";
+    const OR_URL = "https://openrouter.ai" + "/api/v1/chat/completions";
+    const GH_RAW = "https://githubusercontent.com" + REPO_OWNER + "/" + REPO_NAME + "/main/";
+
+    let loadedImages = new Array();
+    let currentRenderFn = null;
+    let animId = null;
 
     const apiKeyEl = document.getElementById("apiKey");
     apiKeyEl.value = localStorage.getItem("mandalore_or_key") || "";
     apiKeyEl.oninput = () => localStorage.setItem("mandalore_or_key", apiKeyEl.value.trim());
 
-    fetch(`https://githubusercontent.com{REPO_OWNER}/\({REPO_NAME}/main/README.md`).then(r => r.text()).then(md => { const rx = /cards\/([a-z0-9-]+)-poster\.webp/gi; const sel = document.getElementById("styleSelect"); const seen = new Set(Array.from(sel.options).map(o => o.value)); let m; while ((m = rx.exec(md)) !== null) { if (!seen.has(m[1])) { seen.add(m[1]); const o = document.createElement("option"); o.value = m[1]; o.textContent = m[1].replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase()); sel.appendChild(o); } } }).catch(() => {});  document.getElementById("imageInput").addEventListener("change", async (e) => { loadedImages = []; for (const f of e.target.files) { const img = new Image(); img.src = URL.createObjectURL(f); await img.decode(); loadedImages.push(img); } document.getElementById("status").textContent = `\){loadedImages.length} image(s) chargée(s).`;
+    fetch(GH_RAW + "README.md").then(r => r.text()).then(md => {
+      const rx = /cards\/([a-z0-9-]+)-poster\.webp/gi;
+      const sel = document.getElementById("styleSelect");
+      const seen = new Set(Array.from(sel.options).map(o => o.value));
+      let m;
+      while ((m = rx.exec(md)) !== null) {
+        if (!seen.has(m[1])) {
+          seen.add(m[1]);
+          const o = document.createElement("option");
+          o.value = m[1];
+          o.textContent = m[1].replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+          sel.appendChild(o);
+        }
+      }
+    }).catch(() => {});
+
+    document.getElementById("imageInput").addEventListener("change", async (e) => {
+      loadedImages = new Array();
+      for (const f of e.target.files) {
+        const img = new Image();
+        img.src = URL.createObjectURL(f);
+        await img.decode();
+        loadedImages.push(img);
+      }
+      document.getElementById("status").textContent = loadedImages.length + " image(s) chargée(s).";
     });
 
     function renderSaved() {
       const list = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
       const box = document.getElementById("savedList");
-      if (!list.length) { box.innerHTML = `<span style="font-size:0.78rem;color:var(--muted);">Aucun projet enregistré.</span>`; return; }
+      if (!list.length) {
+        box.innerHTML = '<span style="font-size:0.78rem;color:var(--muted);">Aucun projet enregistré.</span>';
+        return;
+      }
       box.innerHTML = "";
       list.forEach((p, i) => {
         const div = document.createElement("div");
         div.className = "saved-item";
-        div.innerHTML = `<span><strong>p.style</strong> — {p.prompt.slice(0, 55)}...</span>
-          <div style="display:flex;gap:6px;">
-            <button class="btn-ghost" onclick="chargerProjet(\${i})">Lire</button>
-            <button class="btn-ghost" onclick="supprimerProjet(\${i})">Suppr.</button>
-          </div>`;
+        div.innerHTML = '<span><strong>' + p.style + '</strong> — ' + p.prompt.slice(0, 55) + '...</span>' +
+          '<div style="display:flex;gap:6px;">' +
+          '<button class="btn-ghost" onclick="chargerProjet(' + i + ')">Lire</button>' +
+          '<button class="btn-ghost" onclick="supprimerProjet(' + i + ')">Suppr.</button></div>';
         box.appendChild(div);
       });
     }
+
     window.chargerProjet = (i) => {
       const p = JSON.parse(localStorage.getItem(STORE_KEY) || "[]")[i];
       document.getElementById("styleSelect").value = p.style;
@@ -33,31 +67,59 @@
       document.getElementById("replayBtn").disabled = false;
       jouerAnimation(false);
     };
+
     window.supprimerProjet = (i) => {
       const list = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
-      list.splice(i, 1); localStorage.setItem(STORE_KEY, JSON.stringify(list)); renderSaved();
+      list.splice(i, 1);
+      localStorage.setItem(STORE_KEY, JSON.stringify(list));
+      renderSaved();
     };
     renderSaved();
 
     function jouerAnimation(record = false) {
       if (animId) cancelAnimationFrame(animId);
-      const canvas = document.getElementById("stage"), ctx = canvas.getContext("2d");
+      const canvas = document.getElementById("stage");
+      const ctx = canvas.getContext("2d");
 
       const origScale = ctx.scale.bind(ctx);
       ctx.scale = (x, y) => origScale(x, y === undefined ? x : y);
 
-      let recorder = null, chunks = [];
+      let recorder = null;
+      let chunks = new Array();
       if (record) {
         const stream = canvas.captureStream(30);
         const mimeType = MediaRecorder.isTypeSupported("video/mp4") ? "video/mp4" : "video/webm";
-        recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 5000000 });
+        recorder = new MediaRecorder(stream, { mimeType: mimeType, videoBitsPerSecond: 5000000 });
         recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
         recorder.onstop = () => {
           const link = document.getElementById("downloadLink");
           const ext = mimeType.includes("mp4") ? "mp4" : "webm";
           link.href = URL.createObjectURL(new Blob(chunks, { type: mimeType }));
-          link.download = `mandalore-30s.\${ext}`;
-          link.textContent = `Télécharger \({ext.toUpperCase()} (30s)`; link.style.display = "inline-block"; document.getElementById("status").textContent = "Terminé."; document.getElementById("generateBtn").disabled = false; }; recorder.start(); document.getElementById("status").textContent = "Enregistrement (30s)..."; }  const start = performance.now(); function loop(now) { const t = Math.min((now - start) / 1000, 30.0); ctx.save(); try { if (currentRenderFn) currentRenderFn(ctx, t, 30.0, loadedImages); } catch (e) { ctx.fillStyle = "#111"; ctx.fillRect(0, 0, 1280, 720); ctx.fillStyle = "#f87171"; ctx.font = "20px sans-serif"; ctx.fillText("Erreur dessin : " + e.message, 40, 80); } ctx.restore(); document.getElementById("timerText").textContent = `\){t.toFixed(1)}s / 30.0s`;
+          link.download = "mandalore-30s." + ext;
+          link.textContent = "Télécharger " + ext.toUpperCase() + " (30s)";
+          link.style.display = "inline-block";
+          document.getElementById("status").textContent = "Terminé !";
+          document.getElementById("generateBtn").disabled = false;
+        };
+        recorder.start();
+        document.getElementById("status").textContent = "Enregistrement (30s)...";
+      }
+
+      const start = performance.now();
+      function loop(now) {
+        const t = Math.min((now - start) / 1000, 30.0);
+        ctx.save();
+        try {
+          if (currentRenderFn) currentRenderFn(ctx, t, 30.0, loadedImages);
+        } catch (e) {
+          ctx.fillStyle = "#111";
+          ctx.fillRect(0, 0, 1280, 720);
+          ctx.fillStyle = "#f87171";
+          ctx.font = "20px sans-serif";
+          ctx.fillText("Erreur dessin : " + e.message, 40, 80);
+        }
+        ctx.restore();
+        document.getElementById("timerText").textContent = t.toFixed(1) + "s / 30.0s";
         if (t < 30.0) animId = requestAnimationFrame(loop);
         else if (recorder && recorder.state !== "inactive") recorder.stop();
       }
@@ -78,35 +140,35 @@
       statusEl.textContent = "Lecture du style Lemo-Opuscar...";
 
       try {
-        let styleInstructions = `Style artistique Lemo-Opuscar : \${styleFolder}`;
+        let styleInstructions = "Style artistique Lemo-Opuscar : " + styleFolder;
         try {
-          const r = await fetch(`https://githubusercontent.com{REPO_OWNER}/${REPO_NAME}/main/styles/${styleFolder}/STYLE.md`);
+          const r = await fetch(GH_RAW + "styles/" + styleFolder + "/STYLE.md");
           if (r.ok) styleInstructions = await r.text();
         } catch {}
 
         statusEl.textContent = "Génération du code d'animation 30s...";
-        const systemPrompt = `Tu es un réalisateur expert en HTML5 Canvas 2D (Lemo-Opuscar).
-Écris UNIQUEMENT les instructions JavaScript qui dessinent une animation riche de 30s sur un canvas 1280x720.
-VARIABLES DISPONIBLES : ctx (2D 1280x720), t (secondes de 0.0 à 30.0), duration (30.0), images (Array HTMLImageElement, longueur=${loadedImages.length}).
-RÈGLES :
-1. Pas de "function ... {}" autour, pas de \`\`\`.
-2. Peins toujours tout le fond (1280x720) en premier selon le style "${styleFolder}".
-3. Anime des éléments complexes, lumières, particules et textes sur 30 secondes. Si images.length > 0, affiche et anime toutes les images avec ctx.drawImage().
-4. Direction artistique (${styleFolder}) : ${styleInstructions.slice(0, 2200)}`;
+        const systemPrompt = "Tu es un réalisateur expert en HTML5 Canvas 2D (Lemo-Opuscar).\n" +
+          "Écris UNIQUEMENT les instructions JavaScript qui dessinent une animation riche de 30s sur un canvas 1280x720.\n" +
+          "VARIABLES DISPONIBLES : ctx (2D 1280x720), t (secondes de 0.0 à 30.0), duration (30.0), images (Array HTMLImageElement, longueur=" + loadedImages.length + ").\n" +
+          "RÈGLES :\n" +
+          "1. Pas de function ... {} autour, pas de backticks.\n" +
+          "2. Peins toujours tout le fond (1280x720) en premier selon le style " + styleFolder + ".\n" +
+          "3. Anime des éléments complexes, lumières, particules et textes sur 30 secondes. Si images.length > 0, affiche et anime toutes les images avec ctx.drawImage().\n" +
+          "4. Direction artistique (" + styleFolder + ") : " + styleInstructions.slice(0, 2200);
 
-        const res = await fetch("https://openrouter.ai", {
+        const res = await fetch(OR_URL, {
           method: "POST",
           headers: {
-            "Authorization": `Bearer ${apiKey}`,
+            "Authorization": "Bearer " + apiKey,
             "Content-Type": "application/json",
             "HTTP-Referer": location.href,
             "X-Title": "The Mandalore Studio"
           },
           body: JSON.stringify({
-            model,
+            model: model,
             messages: [
               { role: "system", content: systemPrompt },
-              { role: "user", content: `Scénario : ${userPrompt}. Images : ${loadedImages.length}.` }
+              { role: "user", content: "Scénario : " + userPrompt + ". Images : " + loadedImages.length + "." }
             ]
           })
         });
@@ -122,7 +184,7 @@ RÈGLES :
         document.getElementById("replayBtn").disabled = false;
 
         const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
-        saved.unshift({ style: styleFolder, prompt: userPrompt, code });
+        saved.unshift({ style: styleFolder, prompt: userPrompt, code: code });
         localStorage.setItem(STORE_KEY, JSON.stringify(saved.slice(0, 20)));
         renderSaved();
 
