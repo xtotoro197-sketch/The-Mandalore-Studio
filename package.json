@@ -1,0 +1,13 @@
+{
+  "name": "the-mandalore-studio",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The Mandalore Studio (private): film styles made in code on a shared toolkit, 4 styles kept from Lemo-Opuscar.",
+  "engines": { "node": ">=20" },
+  "license": "SEE LICENSE IN LICENSE",
+  "dependencies": {
+    "playwright-core": "^1.63.0",
+    "three": "^0.170.0"
+  }
+}
