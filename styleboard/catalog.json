@@ -1,0 +1,74 @@
+[
+ {
+  "slug": "ink-wash",
+  "num": "21",
+  "en": "Chinese Ink Wash",
+  "cn": "中国水墨",
+  "cat": "传统工艺",
+  "cat_en": "Traditional Crafts",
+  "film": "The Swordsman and the River",
+  "film_cn": "剑客与江",
+  "line": "A swordsman crosses the river on the water and splits the current with a single stroke.",
+  "line_cn": "侠客踏水过江，一剑断流。",
+  "uses": [
+   "Wuxia",
+   "Cultural brands",
+   "Poetry"
+  ],
+  "dur": 48.0
+ },
+ {
+  "slug": "ukiyoe",
+  "num": "23",
+  "en": "Ukiyo-e",
+  "cn": "浮世绘",
+  "cat": "传统工艺",
+  "cat_en": "Traditional Crafts",
+  "film": "Toward the Mountain",
+  "film_cn": "走向远山",
+  "line": "A traveller walks toward a distant mountain; every shot is a woodblock print, a great wave at the climax, the mountain and the whole scroll at the end.",
+  "line_cn": "旅人走向远山，每个镜头都是一幅版画；巨浪是高潮，结尾是远山与整幅画轴拉远。",
+  "uses": [
+   "Travel",
+   "Japanese culture",
+   "Poetry"
+  ],
+  "dur": 44.0
+ },
+ {
+  "slug": "pixel-rpg",
+  "num": "58",
+  "en": "16-bit Pixel RPG",
+  "cn": "16-bit 像素 RPG",
+  "cat": "电子游戏",
+  "cat_en": "Games",
+  "film": "The Last Save Point",
+  "film_cn": "最后的存档点",
+  "line": "At the final boss door a hero saves the game, and the save screen replays the whole journey.",
+  "line_cn": "勇士在最终 Boss 门前存档，存档画面闪回一路冒险。",
+  "uses": [
+   "Game trailers",
+   "Recaps",
+   "Nostalgia"
+  ],
+  "dur": 54.5
+ },
+ {
+  "slug": "scratch-film",
+  "num": "65",
+  "en": "Scratch Film",
+  "cn": "胶片直刻",
+  "cat": "胶片录像",
+  "cat_en": "Film & Tape",
+  "film": "The Night Climb",
+  "film_cn": "夜里往上游",
+  "line": "A finger-long lanternfish climbs half a kilometre in the dark, hides its shadow with its own lights, and turns out to be one of countless animals rising every night.",
+  "line_cn": "一条手指长的灯笼鱼摸黑往上游半公里，用自己的光藏起影子；镜头拉远，原来每晚有无数动物和它一起升起。",
+  "uses": [
+   "Things that happen in the dark",
+   "One mark to a whole system",
+   "Small adventures told in light and shadow"
+  ],
+  "dur": 52.0
+ }
+]
